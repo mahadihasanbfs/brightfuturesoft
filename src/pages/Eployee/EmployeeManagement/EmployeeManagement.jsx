@@ -1,7 +1,7 @@
 import { useContext, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Briefcase, Cake, KeyRound, Linkedin, Mail, Pencil, Phone, Plus, Power, Search, Shield, ShieldCheck, Trash2, UserCheck, UserX, Users, Wifi } from 'lucide-react';
+import { Briefcase, Cake, Landmark, KeyRound, Linkedin, Mail, Pencil, Phone, Plus, Power, Search, Shield, ShieldCheck, Trash2, UserCheck, UserX, Users, Wifi } from 'lucide-react';
 import Swal from 'sweetalert2';
 import { AuthContext } from '../../../context/UseContext/AuthProvider';
 import { base_url } from '../../../layout/Title';
@@ -81,6 +81,37 @@ function EditModal({ employee, onClose, onSaved }) {
                               <button className={btnPrimary} disabled={save.isPending}>{save.isPending ? 'Saving…' : 'Save changes'}</button>
                         </div>
                   </form>
+            </Modal>
+      );
+}
+
+const BANK_FIELDS = [['accountHolder', 'Account holder'], ['bankName', 'Bank'], ['branch', 'Branch'], ['accountNumber', 'Account number'], ['routingNumber', 'Routing number'], ['mobileBanking', 'Mobile banking'], ['mobileNumber', 'Mobile number']];
+
+function BankModal({ employee, onClose }) {
+      const { data, isPending, error } = useQuery({
+            queryKey: ['bank', employee._id],
+            queryFn: async () => {
+                  const token = localStorage.getItem('token');
+                  const res = await fetch(`${base_url}/bank/user/${employee._id}`, { headers: token ? { Authorization: `Bearer ${token}` } : {} });
+                  const json = await res.json().catch(() => ({}));
+                  if (!res.ok || json.success === false) throw new Error(json.message || 'Request failed');
+                  return json.data;
+            },
+      });
+      const filled = data && BANK_FIELDS.some(([k]) => data[k]);
+      return (
+            <Modal title={`Bank info · ${employee.name}`} onClose={onClose}>
+                  {isPending ? <p className="text-gray-400">Loading…</p> : error ? <p className="text-red-300">{error.message}</p> : !filled ? <p className="text-gray-400">No bank info added yet.</p> : (
+                        <dl className="space-y-3">
+                              {BANK_FIELDS.filter(([k]) => data[k]).map(([k, label]) => (
+                                    <div key={k} className="flex justify-between gap-4 border-b border-white/10 pb-2 text-sm">
+                                          <dt className="text-gray-400">{label}</dt>
+                                          <dd className="break-all text-right font-medium text-gray-100">{data[k]}</dd>
+                                    </div>
+                              ))}
+                        </dl>
+                  )}
+                  <div className="mt-4 flex justify-end"><button type="button" className={btnGhost} onClick={onClose}>Close</button></div>
             </Modal>
       );
 }
@@ -225,7 +256,7 @@ function RolesModal({ onClose }) {
 
 const InfoRow = ({ icon: Icon, children }) => (children ? <p className="flex items-center gap-2 truncate text-sm text-gray-400"><Icon size={14} className="shrink-0 text-gray-500" />{children}</p> : null);
 
-function EmployeeCard({ e, isSelf, onEdit, onPassword, onDelete, onAccess, onToggle }) {
+function EmployeeCard({ e, isSelf, onBank, onEdit, onPassword, onDelete, onAccess, onToggle }) {
       return (
             <article className={`${card} flex flex-col gap-4 p-5 transition hover:border-white/25`}>
                   <div className="flex items-start gap-4">
@@ -257,6 +288,7 @@ function EmployeeCard({ e, isSelf, onEdit, onPassword, onDelete, onAccess, onTog
                         <div className={`flex gap-2 ${e.isAdmin ? '' : 'ml-auto'}`}>
                               {!isSelf && <button onClick={() => onAccess(e)} title="Role and page access" aria-label="Role and page access" className="rounded-xl border border-white/10 p-2.5 text-gray-200 transition hover:bg-white/10"><ShieldCheck size={16} /></button>}
                               {!isSelf && <button onClick={() => onToggle(e)} title={e.active ? 'Deactivate account' : 'Activate account'} aria-label="Toggle account" className={`rounded-xl border p-2.5 transition ${e.active ? 'border-white/10 text-gray-200 hover:bg-white/10' : 'border-emerald-500/40 text-emerald-400 hover:bg-emerald-500/15'}`}><Power size={16} /></button>}
+                              <button onClick={() => onBank(e)} title="Bank info" aria-label="Bank info" className="rounded-xl border border-white/10 p-2.5 text-gray-200 transition hover:bg-white/10"><Landmark size={16} /></button>
                               <button onClick={() => onEdit(e)} title="Edit" aria-label="Edit" className="rounded-xl border border-white/10 p-2.5 text-gray-200 transition hover:bg-white/10"><Pencil size={16} /></button>
                               <button onClick={() => onPassword(e)} title="Reset password" aria-label="Reset password" className="rounded-xl border border-white/10 p-2.5 text-gray-200 transition hover:bg-white/10"><KeyRound size={16} /></button>
                               {!isSelf && <button onClick={() => onDelete(e)} title="Delete" aria-label="Delete" className="rounded-xl border border-red-500/30 p-2.5 text-red-400 transition hover:bg-red-500/15"><Trash2 size={16} /></button>}
@@ -273,6 +305,7 @@ const EmployeeManagement = () => {
       const [filter, setFilter] = useState('all');
       const [editing, setEditing] = useState(null);
       const [pwFor, setPwFor] = useState(null);
+      const [bankFor, setBankFor] = useState(null);
       const [accessFor, setAccessFor] = useState(null);
       const [rolesOpen, setRolesOpen] = useState(false);
 
@@ -351,11 +384,12 @@ const EmployeeManagement = () => {
                         <Empty>{all.length === 0 ? 'No employees yet. Add the first one.' : 'No employees match.'}</Empty>
                   ) : (
                         <div className="grid gap-5 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4">
-                              {shown.map((e) => <EmployeeCard key={e._id} e={e} isSelf={e._id === me?._id} onEdit={setEditing} onPassword={setPwFor} onDelete={onDelete} onAccess={setAccessFor} onToggle={onToggle} />)}
+                              {shown.map((e) => <EmployeeCard key={e._id} e={e} isSelf={e._id === me?._id} onBank={setBankFor} onEdit={setEditing} onPassword={setPwFor} onDelete={onDelete} onAccess={setAccessFor} onToggle={onToggle} />)}
                         </div>
                   )}
 
                   {editing && <EditModal employee={editing} onClose={() => setEditing(null)} onSaved={() => { setEditing(null); qc.invalidateQueries({ queryKey: ['employees'] }); Swal.fire({ icon: 'success', title: 'Saved', timer: 1200, showConfirmButton: false }); }} />}
+                  {bankFor && <BankModal employee={bankFor} onClose={() => setBankFor(null)} />}
                   {pwFor && <PasswordModal employee={pwFor} onClose={() => setPwFor(null)} />}
                   {accessFor && <AccessModal employee={accessFor} onClose={() => setAccessFor(null)} onSaved={() => { setAccessFor(null); qc.invalidateQueries({ queryKey: ['employees'] }); Swal.fire({ icon: 'success', title: 'Access updated', timer: 1200, showConfirmButton: false }); }} />}
                   {rolesOpen && <RolesModal onClose={() => setRolesOpen(false)} />}

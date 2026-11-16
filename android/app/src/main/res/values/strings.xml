@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">BFS</string>
+    <string name="title_activity_main">BFS</string>
+    <string name="package_name">com.brightfuturesoft.dashboard</string>
+    <string name="custom_url_scheme">com.brightfuturesoft.dashboard</string>
+</resources>

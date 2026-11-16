@@ -135,6 +135,42 @@
 </head>
 
 <body>
+      <style>
+            #bfs-splash{position:fixed;inset:0;z-index:99999;display:none;flex-direction:column;align-items:center;justify-content:center;background:#F7FAFF;transition:opacity .35s ease}
+            #bfs-splash.on{display:flex}
+            #bfs-splash.out{opacity:0;pointer-events:none}
+            #bfs-splash .lg{position:relative;width:140px;height:140px;display:flex;align-items:center;justify-content:center}
+            #bfs-splash img{width:104px;height:104px;object-fit:contain;animation:bfsIn .7s cubic-bezier(.2,1.2,.4,1) both,bfsFloat 2.2s ease-in-out .7s infinite}
+            #bfs-splash .r1{position:absolute;inset:0;border-radius:50%;border:3px solid #0A65B4;border-top-color:transparent;border-left-color:rgba(10,101,180,.25);animation:bfsSpin 1.2s linear infinite}
+            #bfs-splash .r2{position:absolute;inset:-12px;border-radius:50%;border:2px solid #0A65B4;opacity:0;animation:bfsPulse 1.8s ease-out infinite}
+            #bfs-splash .nm{margin-top:30px;font:700 22px/1 system-ui,-apple-system,sans-serif;letter-spacing:.4em;padding-left:.4em;color:#0A65B4;animation:bfsRise .6s ease .25s both}
+            #bfs-splash .bar{margin-top:18px;width:96px;height:3px;border-radius:3px;background:rgba(10,101,180,.15);overflow:hidden}
+            #bfs-splash .bar i{display:block;height:100%;width:40%;border-radius:3px;background:#0A65B4;animation:bfsBar 1.1s ease-in-out infinite}
+            @keyframes bfsIn{0%{transform:scale(.6);opacity:0}100%{transform:scale(1);opacity:1}}
+            @keyframes bfsFloat{0%,100%{transform:translateY(0)}50%{transform:translateY(-5px)}}
+            @keyframes bfsSpin{to{transform:rotate(360deg)}}
+            @keyframes bfsPulse{0%{transform:scale(.85);opacity:.45}100%{transform:scale(1.35);opacity:0}}
+            @keyframes bfsRise{from{transform:translateY(10px);opacity:0}to{transform:translateY(0);opacity:1}}
+            @keyframes bfsBar{0%{transform:translateX(-100%)}100%{transform:translateX(250%)}}
+      </style>
+      <div id="bfs-splash"><div class="lg"><span class="r1"></span><span class="r2"></span><img src="/logo.png" alt="BFS"></div><div class="nm">BFS</div><div class="bar"><i></i></div></div>
+      <script>
+            (function () {
+                  var el = document.getElementById('bfs-splash');
+                  var native = window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform();
+                  if (!native) { el.parentNode.removeChild(el); return; }
+                  el.className = 'on';
+                  var t0 = Date.now();
+                  window.__bfsSplashDone = function () {
+                        var wait = Math.max(0, 1500 - (Date.now() - t0));
+                        setTimeout(function () {
+                              el.className = 'on out';
+                              setTimeout(function () { if (el.parentNode) el.parentNode.removeChild(el); }, 400);
+                        }, wait);
+                  };
+                  setTimeout(window.__bfsSplashDone, 6000);
+            })();
+      </script>
       <noscript><iframe src="https://www.googletagmanager.com/ns.html?id=GTM-MM6X3589" height="0" width="0"
                   style="display:none;visibility:hidden"></iframe></noscript>
       <div id="root"></div>

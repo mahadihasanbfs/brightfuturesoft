@@ -8,6 +8,7 @@ import logoOnDark from "../Assctes/logo.webp" // white lettering
 import logoOnLight from "../Assctes/logo.png" // dark lettering
 import "./dashboard-theme.css"
 import useDashTheme from "./useDashTheme"
+import { setupNativeShell } from "../nativeApp"
 import DashTopBar from "./DashTopBar"
 import { AppSheet, TabBar } from "./MobileTabs"
 import useTabShortcuts from "./useTabShortcuts"
@@ -441,6 +442,7 @@ const Dashboard = () => {
       const blocked = current && !allowed(current.path)
 
       const { theme, toggle } = useDashTheme()
+      useEffect(() => { setupNativeShell(theme) }, [theme])
 
       const [sheetOpen, setSheetOpen] = useState(false)
       const closeSheet = () => setSheetOpen(false)

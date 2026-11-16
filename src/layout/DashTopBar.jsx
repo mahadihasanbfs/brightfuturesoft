@@ -114,7 +114,7 @@ export default function DashTopBar({ title, user, theme, onToggleTheme, onOpenMe
       const tone = { blue: "bg-blue-500/15 text-blue-400", amber: "bg-amber-500/15 text-amber-400", rose: "bg-rose-500/15 text-rose-400" };
 
       return (
-            <header className="relative z-30 flex h-16 shrink-0 items-center gap-3 border-b border-gray-700 bg-gray-900 px-3 sm:px-5">
+            <header className="dash-topbar relative z-30 flex h-16 shrink-0 items-center gap-3 border-b border-gray-700 bg-gray-900 px-3 sm:px-5">
                   {/* left: menu (mobile) + page title */}
                   <button onClick={onOpenMenu} aria-label="Open menu" className={`${iconBtn} lg:hidden`}><Icon d={ICONS.menu} /></button>
                   <div className="min-w-0 lg:w-56">

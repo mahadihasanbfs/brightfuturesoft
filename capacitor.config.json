@@ -1,0 +1,22 @@
+{
+  "appId": "com.brightfuturesoft.dashboard",
+  "appName": "BFS",
+  "webDir": "dist",
+  "backgroundColor": "#F7FAFF",
+  "server": {
+    "androidScheme": "https"
+  },
+  "plugins": {
+    "SplashScreen": {
+      "launchShowDuration": 0,
+      "launchAutoHide": true,
+      "launchFadeOutDuration": 0,
+      "backgroundColor": "#F7FAFF",
+      "androidScaleType": "CENTER_INSIDE",
+      "showSpinner": false
+    },
+    "CapacitorHttp": {
+      "enabled": true
+    }
+  }
+}

@@ -399,3 +399,6 @@
 .dash-sheet-foot button { height: 44px; border: 1px solid var(--sh-line); border-radius: 14px; background: var(--sh-card); color: var(--sh-ink); font-size: 13px; font-weight: 600; cursor: pointer; }
 .dash-sheet-foot .is-danger { color: #e11d48; }
 .dash-tab.is-active .dash-dot { right: -10px; box-shadow: 0 0 0 2px #0A65B4; }
+
+/* App shell: keep the top bar below the phone status bar / notch */
+.dash-topbar { height: calc(4rem + env(safe-area-inset-top)) !important; padding-top: env(safe-area-inset-top); }
