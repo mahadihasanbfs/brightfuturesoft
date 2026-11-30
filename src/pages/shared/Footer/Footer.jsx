@@ -66,7 +66,7 @@ const Footer = () => {
                                           <a href="https://x.com/brightfuturebd" target="_blank" rel="noreferrer" aria-label="Bright Future Soft on X" className="footer-social-link">
                                                 <BsTwitter />
                                           </a>
-                                          <a href="https://wa.link/w7hsiz" target="_blank" rel="noreferrer" aria-label="Chat with Bright Future Soft on WhatsApp" className="footer-social-link">
+                                          <a href="https://wa.link/97394f" target="_blank" rel="noreferrer" aria-label="Chat with Bright Future Soft on WhatsApp" className="footer-social-link">
                                                 <BsWhatsapp />
                                           </a>
                                     </div>
