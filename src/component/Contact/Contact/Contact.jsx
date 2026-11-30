@@ -94,7 +94,7 @@ const Contact = () => {
                                           <h3>Let’s make<br />something useful.</h3>
                                           <p>Share your goals with us and our team will get back to you to discuss the best way forward.</p>
                                           <a className="contact-detail-link" href="mailto:info@brightfuturesoft.com"><MdOutlineMail aria-hidden="true" /><span><small>Email us</small>info@brightfuturesoft.com</span></a>
-                                          <a className="contact-detail-link" href="tel:+8801792205520"><MdPhone aria-hidden="true" /><span><small>Call us</small>+880 1792-205520</span></a>
+                                          <a className="contact-detail-link" href="tel:+8801805040802"><MdPhone aria-hidden="true" /><span><small>Call us</small>+880 1792-205520</span></a>
                                           <div className="contact-socials" aria-label="Social media">
                                                 <a target="_blank" rel="noreferrer" href="https://www.facebook.com/brightfuturesoft" aria-label="Facebook"><MdFacebook /></a>
                                                 <a target="_blank" rel="noreferrer" href="https://bd.linkedin.com/company/brightfuturesoft" aria-label="LinkedIn"><BsLinkedin /></a>

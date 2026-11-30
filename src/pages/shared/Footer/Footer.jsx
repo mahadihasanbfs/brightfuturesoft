@@ -133,7 +133,7 @@ const Footer = () => {
                                                 <HiOutlinePhone className="footer-contact-icon" aria-hidden="true" />
                                                 <div>
                                                       <strong>Direct Phone &amp; WhatsApp</strong>
-                                                      <a href="tel:+8801792205520">+880 1792-205520</a>
+                                                      <a href="tel:+8801805040802">+880 1792-205520</a>
                                                 </div>
                                           </div>
                                           <div className="footer-operating-hours">

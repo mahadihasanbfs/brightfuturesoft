@@ -13,7 +13,7 @@ const WhatsAppChat = () => {
   const hasInteractedRef = useRef(false);
   const pendingSoundRef = useRef(false);
 
-  const phoneNumber = "8801792205520"; // Official BFS WhatsApp number
+  const phoneNumber = "8801805040802"; // Official BFS WhatsApp number
 
   const quickPrompts = [
     { label: "💻 Custom Software", text: "Hi Bright Future Soft, I would like to discuss a custom software project." },
