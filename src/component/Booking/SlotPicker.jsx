@@ -19,7 +19,7 @@ const SlotPicker = ({ typeId, excludeId, tz, h12, setH12, onDateChange, onSelect
       }, [tz]);
       const [result, setResult] = useState({ key: "", slots: [] });
       const [holidays, setHolidays] = useState({});
-      const [weekend, setWeekend] = useState([6]);
+      const [weekend, setWeekend] = useState([5]);
 
       // All times are shown in the visitor's own timezone (detected from the browser).
       const fmtTime = ms => new Date(ms).toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit", hour12: h12 });

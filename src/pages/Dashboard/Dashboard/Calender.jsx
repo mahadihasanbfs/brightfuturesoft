@@ -277,7 +277,7 @@ export default function CalendarPage() {
       const isWeekend = (day) => {
             const date = new Date(year, month, day)
             const dayOfWeek = date.getDay()
-            return dayOfWeek === 6
+            return dayOfWeek === 5
       }
 
       const getEvents = (day) => {
