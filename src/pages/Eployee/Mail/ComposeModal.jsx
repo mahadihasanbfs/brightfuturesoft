@@ -11,7 +11,9 @@ import { confirmDialog } from '../../../Hook/confirmDialog';
 import SchedulePicker from '../Social/SchedulePicker';
 
 const EMAIL_RE = /^[^\s,;<>@]+@[^\s,;<>@]+\.[^\s,;<>@]+$/;
-const MAX_TOTAL = 28 * 1024 * 1024; // the most the mail service (Resend) accepts
+// The live server (Vercel) refuses requests over 4.5 MB, and attachments grow by a third when encoded.
+// Anything past this total goes to the sender's Google Drive and is sent as a download link.
+const MAX_TOTAL = 3 * 1024 * 1024;
 const FONTS = [['Sans Serif', 'Arial'], ['Serif', 'Georgia'], ['Fixed width', 'Courier New'], ['Wide', 'Verdana'], ['Narrow', 'Arial Narrow']];
 const SIZES = [['Small', 2], ['Normal', 3], ['Large', 5], ['Huge', 6]];
 const EMOJIS = ['😀', '😊', '😂', '😍', '🙏', '👍', '👏', '🎉', '🔥', '✅', '❤️', '😅', '🤝', '💡', '📎', '📅', '⭐', '🚀', '😉', '🙌'];
