@@ -1,0 +1,14 @@
+[
+  {
+    "relation": [
+      "delegate_permission/common.get_login_creds"
+    ],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "com.brightfuturesoft.dashboard",
+      "sha256_cert_fingerprints": [
+        "67:8C:F3:79:A5:D8:3F:D4:60:AB:43:5F:16:AA:23:D0:EC:02:38:4A:DE:CA:68:26:D0:F4:5C:68:52:A6:66:C0"
+      ]
+    }
+  }
+]
