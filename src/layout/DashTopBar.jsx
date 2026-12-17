@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { canHideNotice, hideNotice, pushApi } from "./push";
 import { base_url } from "./Title";
 import { mail } from "../pages/Eployee/Mail/mailApi";
 
@@ -81,7 +82,14 @@ export default function DashTopBar({ title, user, theme, onToggleTheme, onOpenMe
             overdue > 0 && { key: "tasks", icon: ICONS.clock, count: overdue, text: "Overdue tasks", hint: "Past the deadline", to: "/dashboard/your-task", tone: "rose" },
             apptsToday > 0 && { key: "appts", icon: ICONS.calendar, count: apptsToday, text: "Appointments today", hint: "Confirmed bookings", to: "/dashboard/client_meetings", tone: "blue" },
       ].filter(Boolean);
-      const total = mailCount + pendingNotices + overdue + apptsToday;
+      const queryClient = useQueryClient();
+      const { data: inbox } = useQuery({ queryKey: ["my-notifications"], queryFn: () => pushApi("/mine"), retry: false, refetchInterval: 60000, refetchOnWindowFocus: true });
+      const notes = inbox?.items || [];
+      const unreadNotes = inbox?.unread || 0;
+      const markRead = (body) => pushApi("/read", { method: "POST", body }).catch(() => {}).finally(() => queryClient.invalidateQueries({ queryKey: ["my-notifications"] }));
+      const openNote = (n) => { setBellOpen(false); if (!n.read) markRead({ id: n.id }); navigate(n.url || "/dashboard/home"); };
+      const when = (at) => new Date(at).toLocaleString("en-GB", { day: "2-digit", month: "short", hour: "numeric", minute: "2-digit", hour12: true });
+      const total = mailCount + pendingNotices + overdue + apptsToday + unreadNotes;
       const [bellOpen, setBellOpen] = useState(false);
       const bellRef = useDismiss(bellOpen, setBellOpen);
 
@@ -177,7 +185,8 @@ export default function DashTopBar({ title, user, theme, onToggleTheme, onOpenMe
                                                 <p className="text-base font-bold text-gray-200">Notifications</p>
                                                 {total > 0 && <span className="rounded-full bg-blue-500/15 px-2.5 py-0.5 text-xs font-semibold text-blue-400">{total} new</span>}
                                           </div>
-                                          {alerts.length === 0 ? (
+                                          <div className="max-h-[65vh] overflow-y-auto">
+                                          {alerts.length === 0 && notes.length === 0 ? (
                                                 <div className="flex flex-col items-center px-4 pb-7 pt-4 text-center">
                                                       <span className="flex h-12 w-12 items-center justify-center rounded-full bg-emerald-500/15 text-emerald-500"><Icon d={ICONS.check} className="h-6 w-6" /></span>
                                                       <p className="mt-3 text-sm font-semibold text-gray-200">All caught up</p>
@@ -197,6 +206,26 @@ export default function DashTopBar({ title, user, theme, onToggleTheme, onOpenMe
                                                       ))}
                                                 </div>
                                           )}
+                                          {notes.length > 0 && (
+                                                <div className="border-t border-gray-700 p-2">
+                                                      <div className="flex items-center justify-between px-2 py-1">
+                                                            <p className="text-xs font-semibold text-gray-400">Recent</p>
+                                                            {unreadNotes > 0 && <button type="button" onClick={() => markRead({})} className="text-xs font-semibold text-blue-400 hover:text-blue-300">Mark all read</button>}
+                                                      </div>
+                                                      {notes.map((n) => (
+                                                            <button key={n.id} type="button" role="menuitem" onClick={() => openNote(n)} className="flex w-full items-start gap-3 rounded-xl px-2 py-2.5 text-left transition hover:bg-gray-700/60">
+                                                                  <span aria-label={n.read ? "Read" : "Unread"} className={`mt-1.5 h-2 w-2 shrink-0 rounded-full ${n.read ? "bg-transparent" : "bg-blue-500"}`} />
+                                                                  <span className="min-w-0 flex-1">
+                                                                        <span className={`block truncate text-sm ${n.read ? "text-gray-400" : "font-semibold text-gray-200"}`}>{n.title}</span>
+                                                                        <span className="line-clamp-2 text-xs text-gray-400">{n.body}</span>
+                                                                        <span className="block text-[11px] text-gray-500">{when(n.at)}</span>
+                                                                  </span>
+                                                            </button>
+                                                      ))}
+                                                </div>
+                                          )}
+                                          </div>
+                                          {canHideNotice && <button type="button" onClick={hideNotice} className="w-full border-t border-gray-700 px-4 py-3 text-left text-xs text-gray-400 hover:text-blue-400">Hide the “app is running” notice in phone settings</button>}
                                     </div>
                               )}
                         </div>

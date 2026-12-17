@@ -32,7 +32,11 @@ export async function enablePush(ask = false) {
       if (androidApp) {
             if (!listening) {
                   listening = true
-                  Notify.addListener("open", ({ url }) => { if (url?.startsWith("/dashboard/") && window.location.pathname !== url) window.location.assign(url) })
+                  Notify.addListener("open", async ({ url }) => {
+                        if (!url?.startsWith("/dashboard/")) return
+                        await pushApi("/read", { method: "POST", body: { url } }).catch(() => {})
+                        if (window.location.pathname !== url) window.location.assign(url)
+                  })
             }
             let token = localStorage.getItem("push-device-token")
             if (!token) {
@@ -55,6 +59,10 @@ export async function enablePush(ask = false) {
       device = { kind: "web", subscription: subscription.toJSON() }
       await pushApi("/devices", { method: "POST", body: device })
 }
+
+// Android only: opens the phone's settings for the permanent "running" notice so it can be switched off.
+export const canHideNotice = androidApp
+export const hideNotice = () => Notify.hideNotice().catch(() => {})
 
 // Signing out: this device stops receiving that person's notifications. The token is read before it is cleared.
 export function disablePush() {

@@ -4,6 +4,7 @@ import Swal from 'sweetalert2';
 import { ArrowLeft, Reply, ReplyAll, Forward, Star, Trash2, MailOpen, Paperclip, ImageOff, Maximize2, Send } from 'lucide-react';
 import { mail, parseAddress, buildReply, buildForward, quoteText, fullDate } from './mailApi';
 import Avatar from './Avatar';
+import { isNativeApp } from '../../../nativeApp';
 
 const sizeLabel = (n) => (n > 1048576 ? `${(n / 1048576).toFixed(1)} MB` : `${Math.max(1, Math.round(n / 1024))} KB`);
 
@@ -11,6 +12,34 @@ const sizeLabel = (n) => (n > 1048576 ? `${(n / 1048576).toFixed(1)} MB` : `${Ma
 const frameDoc = (html, showImages) => `<!doctype html><html><head><meta charset="utf-8">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data: ${showImages ? 'https: http:' : ''}; style-src 'unsafe-inline'; font-src data:">
 <base target="_blank"><style>body{margin:0;padding:20px;font-family:system-ui,sans-serif;font-size:14px;color:#111;background:#fff;word-wrap:break-word}img{max-width:100%;height:auto}</style></head><body>${html}</body></html>`;
+
+// Links are opened by the app itself: the Android WebView ignores new-window links inside a frame.
+const openLink = (url) => {
+      if (!/^(https?|mailto|tel):/i.test(url)) return;
+      // In the app a top-level visit to another site is handed to the phone's browser.
+      if (isNativeApp) window.location.href = url;
+      else window.open(url, '_blank', 'noopener,noreferrer');
+};
+
+// The frame runs no scripts, so the click is handled from outside it.
+const catchLinks = (e) => {
+      const doc = e.currentTarget.contentDocument;
+      doc?.addEventListener('click', (ev) => {
+            const link = ev.target.closest?.('a[href], area[href]');
+            if (!link) return;
+            const href = link.getAttribute('href').trim();
+            if (href.startsWith('#')) return;
+            ev.preventDefault();
+            openLink(/^www\./i.test(href) ? `https://${href}` : href);
+      });
+};
+
+// Plain-text mail: make web addresses clickable.
+const linkify = (text) => text.split(/((?:https?:\/\/|www\.)[^\s<>"]*[^\s<>".,;:!?)\]'])/g).map((part, i) => {
+      if (i % 2 === 0) return part;
+      const url = part.startsWith('www.') ? `https://${part}` : part;
+      return <a key={i} href={url} target="_blank" rel="noopener noreferrer" onClick={(e) => { e.preventDefault(); openLink(url); }} className="break-all text-blue-400 underline">{part}</a>;
+});
 
 const field = 'w-full rounded-lg border border-gray-700 bg-gray-900 px-3 py-2 text-sm text-white placeholder-gray-500 focus:border-blue-500 focus:outline-none';
 
@@ -163,10 +192,10 @@ export default function MessageView({ id, ownEmail, onBack, onForward, onExpandR
                                                       <ImageOff size={14} /> Remote images blocked. Load images
                                                 </button>
                                           )}
-                                          <iframe title="Message" sandbox="allow-popups allow-popups-to-escape-sandbox" srcDoc={frameDoc(msg.html, showImages)} className="h-[55vh] w-full bg-white" />
+                                          <iframe title="Message" sandbox="allow-same-origin allow-popups allow-popups-to-escape-sandbox" onLoad={catchLinks} srcDoc={frameDoc(msg.html, showImages)} className="h-[55vh] w-full bg-white" />
                                     </div>
                               ) : (
-                                    <pre className="ml-text whitespace-pre-wrap rounded-xl p-5 font-sans text-sm leading-relaxed">{msg.text || '(empty message)'}</pre>
+                                    <pre className="ml-text whitespace-pre-wrap rounded-xl p-5 font-sans text-sm leading-relaxed">{msg.text ? linkify(msg.text) : '(empty message)'}</pre>
                               )}
                         </div>
 

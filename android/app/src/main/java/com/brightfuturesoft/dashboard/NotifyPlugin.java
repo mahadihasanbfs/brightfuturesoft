@@ -79,6 +79,12 @@ public class NotifyPlugin extends Plugin {
     }
 
     @PluginMethod
+    public void hideNotice(PluginCall call) {
+        getContext().startActivity(NotifyService.hideSettings(getContext()));
+        call.resolve();
+    }
+
+    @PluginMethod
     public void stop(PluginCall call) {
         NotifyService.prefs(getContext()).edit().remove("url").remove("token").remove("since").apply();
         getContext().stopService(new Intent(getContext(), NotifyService.class));

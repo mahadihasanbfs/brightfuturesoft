@@ -13,6 +13,7 @@ import android.net.Uri;
 import android.os.Build;
 import android.os.IBinder;
 import android.os.PowerManager;
+import android.provider.Settings;
 import androidx.core.app.NotificationCompat;
 import java.io.ByteArrayOutputStream;
 import java.io.InputStream;
@@ -26,14 +27,22 @@ import org.json.JSONObject;
 
 /** Stays running and asks the company server for new announcements, without Firebase. */
 public class NotifyService extends Service {
-    private static final int SECONDS = 30;
-    private static final String QUIET = "running";
+    private static final int SECONDS = 300;
+    static final String QUIET = "running";
     private static final String NEWS = "announcements";
     private ScheduledExecutorService timer;
     private PowerManager.WakeLock awake;
 
     static SharedPreferences prefs(Context context) {
         return context.getSharedPreferences("notify", Context.MODE_PRIVATE);
+    }
+
+    // The phone's own switch for the permanent notice; announcements stay on.
+    static Intent hideSettings(Context context) {
+        Intent settings = Build.VERSION.SDK_INT >= 26
+                ? new Intent(Settings.ACTION_CHANNEL_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_CHANNEL_ID, QUIET)
+                : new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:" + context.getPackageName()));
+        return settings.putExtra(Settings.EXTRA_APP_PACKAGE, context.getPackageName()).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
     }
 
     @Override
@@ -52,7 +61,9 @@ public class NotifyService extends Service {
         // Android requires a visible notice for a service that keeps running.
         Notification running = new NotificationCompat.Builder(this, QUIET)
                 .setSmallIcon(R.mipmap.ic_launcher)
-                .setContentTitle("Waiting for company announcements")
+                .setContentTitle("BFS notifications are on")
+                .setContentText("Tap, then switch this off to hide it")
+                .setContentIntent(PendingIntent.getActivity(this, 1, hideSettings(this), PendingIntent.FLAG_IMMUTABLE))
                 .setOngoing(true)
                 .build();
         if (Build.VERSION.SDK_INT >= 34) startForeground(1, running, ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE);
@@ -66,6 +77,8 @@ public class NotifyService extends Service {
 
     @Override
     public int onStartCommand(Intent intent, int flags, int startId) {
+        // Opening the app checks at once instead of waiting for the next round.
+        if (timer != null && !timer.isShutdown()) timer.execute(this::check);
         return START_STICKY;
     }
 
