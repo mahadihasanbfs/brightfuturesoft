@@ -1,0 +1,83 @@
+/* Custom controls (Material 3). Own colour roles, because popups sit outside the Sales page. */
+.sf, .sf-layer { --sf-p: #a8c7fa; --sf-pc: #0842a0; --sf-on-pc: #d3e3fd; --sf-fill: #1e2b45; --sf-surface: #162238; --sf-line: #35466a; --sf-ink: #e3e3e3; --sf-ink2: #c4c7c5; font-family: "Roboto Flex Variable", Roboto, system-ui, sans-serif; }
+:is(.dash-light .sf, .dash-light .sf-layer) { --sf-p: #0b57d0; --sf-pc: #d3e3fd; --sf-on-pc: #041e49; --sf-fill: #eef2f9; --sf-surface: #fff; --sf-line: #dde3ea; --sf-ink: #1f1f1f; --sf-ink2: #444746; }
+.sf { min-width: 0; }
+.sf .sf-box { display: flex; box-sizing: border-box; width: 100%; min-height: 58px; align-items: center; gap: 12px; padding: 6px 14px; text-align: left; color: var(--sf-ink); background: var(--sf-fill); border: 2px solid transparent; border-radius: 16px; cursor: pointer; transition: border-color .15s, background .15s; }
+.sf .sf-box:hover { background: color-mix(in srgb, var(--sf-ink) 6%, var(--sf-fill)); }
+.sf .sf-box:focus-within, .sf .sf-box[aria-expanded="true"] { border-color: var(--sf-p); background: var(--sf-surface); outline: 0; }
+.sf-icon { display: grid; flex: none; place-items: center; width: 34px; height: 34px; color: var(--sf-on-pc); background: var(--sf-pc); border-radius: 12px; }
+.sf-text { position: relative; display: flex; min-width: 0; flex: 1; flex-direction: column; }
+.sf-text small { font-size: 11px; font-weight: 500; line-height: 16px; color: var(--sf-ink2); }
+.sf-text b { overflow: hidden; font-size: 15px; font-weight: 500; line-height: 22px; text-overflow: ellipsis; white-space: nowrap; }
+.sf-caret { flex: none; color: var(--sf-ink2); }
+.sf .sf-field .sf-box, .sf-field .sf-box { cursor: text; }
+.sf-field .sf-text input, .sf-field .sf-text textarea { width: 100%; min-height: 0 !important; margin: 0; padding: 18px 0 2px !important; font: inherit; font-size: 16px; line-height: 22px; color: var(--sf-ink) !important; background: transparent !important; border: 0 !important; border-radius: 0 !important; outline: 0 !important; box-shadow: none !important; resize: vertical; }
+.sf-field label { position: absolute; top: 11px; left: 0; font-size: 15px; line-height: 22px; color: var(--sf-ink2); pointer-events: none; transition: top .15s, font-size .15s; }
+.sf-field :is(input, textarea):focus + label, .sf-field :is(input, textarea):not(:placeholder-shown) + label { top: 0; font-size: 11px; font-weight: 500; line-height: 16px; }
+.sf-field :focus + label { color: var(--sf-p); }
+
+.sf-layer { position: fixed; inset: 0; z-index: 80; }
+.sf-scrim { display: flex; align-items: center; justify-content: center; padding: 16px; background: rgb(0 0 0 / 50%); animation: sf-fade .15s ease-out; }
+.sf-menu { position: fixed; display: flex; flex-direction: column; overflow: hidden; padding: 6px; color: var(--sf-ink); background: var(--sf-surface); border: 1px solid var(--sf-line); border-radius: 16px; box-shadow: 0 16px 40px -12px rgb(0 0 0 / 40%); animation: sf-pop .14s ease-out; }
+.sf-menu ul { min-height: 0; margin: 0; padding: 0; overflow-y: auto; list-style: none; }
+.sf-menu-title { display: none; }
+.sf-menu button { display: flex; width: 100%; min-height: 44px; align-items: center; gap: 12px; padding: 0 12px; font-size: 14px; text-align: left; text-transform: capitalize; color: var(--sf-ink); border-radius: 10px; cursor: pointer; }
+.sf-menu button span { flex: 1; }
+.sf-menu button i { flex: none; width: 10px; height: 10px; border-radius: 50%; }
+.sf-menu button:hover, .sf-menu button:focus-visible { background: var(--sf-fill); outline: 0; }
+.sf-menu button[aria-selected="true"] { color: var(--sf-on-pc); background: var(--sf-pc); font-weight: 500; }
+
+.sf-picker { display: flex; width: 100%; max-width: 360px; max-height: calc(100dvh - 32px); flex-direction: column; gap: 10px; overflow-y: auto; padding: 16px; color: var(--sf-ink); background: var(--sf-surface); border-radius: 28px; animation: sf-pop .18s ease-out; }
+.sf-picker header { display: flex; flex-direction: column; padding: 4px 8px 10px; border-bottom: 1px solid var(--sf-line); }
+.sf-picker header small { font-size: 12px; color: var(--sf-ink2); }
+.sf-picker header strong { font-size: 30px; font-weight: 400; line-height: 38px; }
+.sf-picker button { cursor: pointer; }
+.sf-quick { display: flex; flex-wrap: wrap; gap: 8px; }
+.sf-quick button { height: 32px; padding: 0 12px; font-size: 13px; font-weight: 500; color: var(--sf-ink2); border: 1px solid var(--sf-line); border-radius: 8px; }
+.sf-quick button[aria-pressed="true"] { color: var(--sf-on-pc); background: var(--sf-pc); border-color: transparent; }
+.sf-month { display: flex; align-items: center; gap: 4px; padding-left: 8px; }
+.sf-month b { flex: 1; font-size: 14px; font-weight: 500; }
+.sf-month button { display: grid; place-items: center; width: 40px; height: 40px; color: var(--sf-ink); border-radius: 50%; }
+.sf-month button:hover { background: var(--sf-fill); }
+.sf-grid { display: grid; grid-template-columns: repeat(7, 1fr); justify-items: center; row-gap: 2px; }
+.sf-grid small { display: grid; place-items: center; height: 28px; font-size: 12px; color: var(--sf-ink2); }
+.sf-grid button { width: 40px; height: 40px; max-width: 100%; font-size: 14px; color: var(--sf-ink); border: 1px solid transparent; border-radius: 50%; }
+.sf-grid button:hover:not(:disabled) { background: var(--sf-fill); }
+.sf-grid button[data-today] { color: var(--sf-p); border-color: var(--sf-p); }
+.sf-grid button[aria-pressed="true"] { color: var(--sf-surface); background: var(--sf-p); border-color: var(--sf-p); }
+.sf-grid button:disabled { opacity: .3; cursor: default; }
+.sf-picker footer { display: flex; justify-content: flex-end; gap: 4px; }
+.sf-picker footer button { min-height: 40px; padding: 0 16px; font-size: 14px; font-weight: 600; color: var(--sf-p); border-radius: 999px; }
+.sf-picker footer button:hover { background: var(--sf-fill); }
+.sf-picker footer .sf-clear { margin-right: auto; }
+.sf-layer :focus-visible { outline: 3px solid var(--sf-p); outline-offset: 1px; }
+@keyframes sf-fade { from { opacity: 0; } }
+@keyframes sf-pop { from { opacity: 0; transform: translateY(6px) scale(.98); } }
+@keyframes sf-up { from { transform: translateY(100%); } }
+/* Phones: menus and the date picker rise from the bottom. */
+@media (max-width: 639px) {
+  .sf-layer { display: flex; align-items: flex-end; padding: 0; background: rgb(0 0 0 / 50%); }
+  .sf-menu { position: static; width: 100%; max-height: 70dvh; padding: 8px 8px calc(12px + env(safe-area-inset-bottom)); border: 0; border-radius: 28px 28px 0 0; animation: sf-up .2s ease-out; }
+  .sf-menu-title { display: block; margin: 8px 12px; font-size: 14px; font-weight: 500; color: var(--sf-ink2); }
+  .sf-menu button { min-height: 52px; font-size: 16px; }
+  .sf-picker { max-width: none; max-height: 92dvh; padding-bottom: calc(16px + env(safe-area-inset-bottom)); border-radius: 28px 28px 0 0; animation: sf-up .2s ease-out; }
+}
+@media (prefers-reduced-motion: reduce) { .sf-layer, .sf-menu, .sf-picker { animation: none !important; } }
+
+.sf-time { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; }
+.sf-time > div { display: flex; height: 220px; flex-direction: column; gap: 2px; overflow-y: auto; padding: 4px; background: var(--sf-fill); border-radius: 16px; scrollbar-width: none; }
+.sf-time button { flex: none; height: 40px; font-size: 16px; font-variant-numeric: tabular-nums; color: var(--sf-ink); border-radius: 10px; }
+.sf-time button[aria-pressed="true"] { color: var(--sf-surface); background: var(--sf-p); }
+/* Pages with their own input styling (Attendance) must not put a second box inside ours. */
+.dash-root .sf.sf-field .sf-text :is(input, textarea):is(input, textarea) { min-height: 0 !important; background: transparent !important; border: 0 !important; box-shadow: none !important; }
+
+/* Material switch for on/off choices. */
+.dash-root input.sf-switch[type="checkbox"] { position: relative; flex: none; width: 44px; height: 26px; margin: 0; appearance: none; background: rgb(148 163 184 / 40%); border: 0; border-radius: 999px; cursor: pointer; transition: background .15s; }
+.dash-root input.sf-switch[type="checkbox"]::after { content: ""; position: absolute; top: 3px; left: 3px; width: 20px; height: 20px; background: #fff; border-radius: 50%; transition: transform .15s; }
+.dash-root input.sf-switch[type="checkbox"]:checked { background: #0b57d0; }
+.dash-root input.sf-switch[type="checkbox"]:checked::after { transform: translateX(18px); }
+/* Menu rows with a coloured action icon. */
+.sf-menu button span.sf-opt-icon { display: grid; place-items: center; flex: none; width: 36px; height: 36px; color: var(--tone); background: color-mix(in srgb, var(--tone) 18%, transparent); border-radius: 50%; }
+.sf-menu li.sf-danger { margin-top: 6px; padding-top: 6px; border-top: 1px solid rgb(128 140 165 / 28%); }
+.sf-menu li.sf-danger button > span:not(.sf-opt-icon) { color: var(--tone, #e5534b); }
+.sf-menu li.sf-danger button { color: #e5534b; }

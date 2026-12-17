@@ -28,6 +28,8 @@ const request = async (path, { method = 'GET', body, raw = false } = {}) => {
 
 export const mail = {
       status: () => request('/status'),
+      driveUpload: (file) => request('/drive/upload', { method: 'POST', body: { name: file.name, size: file.size, mimeType: file.type, origin: window.location.origin } }),
+      driveShare: (id) => request('/drive/share', { method: 'POST', body: { id } }),
       authUrl: (popup = false) => request(`/auth-url${popup ? '?popup=1' : ''}`),
       disconnect: () => request('/disconnect', { method: 'DELETE' }),
       unread: () => request('/unread'),
@@ -45,6 +47,8 @@ export const mail = {
       markAllRead: (folder) => request('/mark-all-read', { method: 'POST', body: { folder } }),
       get: (id) => request(`/messages/${id}`),
       send: (body) => request('/messages', { method: 'POST', body }),
+      scheduled: () => request('/scheduled'),
+      cancelScheduled: (id) => request(`/scheduled/${id}`, { method: 'DELETE' }),
       modify: (id, body) => request(`/messages/${id}`, { method: 'PUT', body }),
       trash: (id) => request(`/messages/${id}`, { method: 'DELETE' }),
       attachment: (id, att) => request(`/messages/${id}/attachments/${att.id}?name=${encodeURIComponent(att.filename)}`, { raw: true }),

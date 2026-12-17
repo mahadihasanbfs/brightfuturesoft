@@ -411,8 +411,8 @@ const Appointments = () => {
                   )}
 
                   {moving && (
-                        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4" role="dialog" aria-modal="true" aria-label="Reschedule appointment">
-                              <div className="max-h-[92vh] w-full max-w-3xl overflow-y-auto rounded-sm bg-white text-[#142235]">
+                        <div className="dm-overlay fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4" role="dialog" aria-modal="true" aria-label="Reschedule appointment">
+                              <div className="dm-panel max-h-[92vh] w-full max-w-3xl overflow-y-auto rounded-sm bg-white text-[#142235]">
                                     <div className="flex items-center justify-between border-b border-[#E1E9F2] p-4">
                                           <p className="font-bold">Reschedule {moving.name} · {moving.type_name}</p>
                                           <button onClick={() => { setMoving(null); setPending(null); }} className="text-sm font-semibold text-[#66758A]">Close</button>

@@ -2,8 +2,10 @@ import { useMemo, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Camera, CheckCircle2, Loader2, LocateFixed, Radio, TriangleAlert, X } from 'lucide-react';
 import Swal from 'sweetalert2';
+import { Building2, Flag, NotebookPen, Package, Phone, Search, Target, TrendingUp, User } from 'lucide-react';
+import { DateField, Dropdown, TextField } from './fields';
 import uploadImage from '../../../Hook/ImageUpload';
-import { Field, Modal, btnGhost, btnPrimary, card, input, toastError } from '../Invoice/ui';
+import { Modal, btnGhost, btnPrimary, card, toastError } from '../Invoice/ui';
 import { api } from './api';
 import { OUTCOMES, STAGES, mapUrl } from './constants';
 import { accuracyLabel, useLiveGps } from './gps';
@@ -53,8 +55,8 @@ export default function VisitEntry({ onClose, onSaved }) {
       });
 
       return (
-            <Modal title="New visit" onClose={onClose} wide>
-                  <form onSubmit={(e) => { e.preventDefault(); save.mutate(); }} className="space-y-6">
+            <Modal title="New visit" onClose={onClose} wide className="sl-dialog">
+                  <form onSubmit={(e) => { e.preventDefault(); save.mutate(); }} className="sl-visit-form space-y-6">
                         <section className={`${card} space-y-3 p-4`}>
                               <div className="flex flex-wrap items-center justify-between gap-2">
                                     <h3 className="flex items-center gap-2 font-semibold"><Radio size={16} className={status === 'ok' ? 'text-emerald-400' : 'text-gray-500'} /> Live location</h3>
@@ -82,7 +84,7 @@ export default function VisitEntry({ onClose, onSaved }) {
                               </div>
                               {mode === 'existing' ? (
                                     <div className="space-y-2">
-                                          <input className={input} placeholder="Search your leads by company or contact…" value={chosen ? chosen.company || chosen.contactName : filter} onChange={(e) => { setLeadId(''); setFilter(e.target.value); }} />
+                                          <TextField label="Search your leads" icon={<Search size={18} />} value={chosen ? chosen.company || chosen.contactName : filter} onChange={(e) => { setLeadId(''); setFilter(e.target.value); }} />
                                           {!chosen && matches.length > 0 && (
                                                 <ul className="max-h-48 overflow-y-auto rounded-xl border border-white/10">
                                                       {matches.map((l) => (
@@ -102,10 +104,10 @@ export default function VisitEntry({ onClose, onSaved }) {
                                                 </label>
                                           </div>
                                           <div className="grid gap-4 md:col-span-2 md:grid-cols-2">
-                                                <Field label="Company"><input className={input} value={p.company} onChange={setPr('company')} /></Field>
-                                                <Field label="Contact person"><input className={input} value={p.contactName} onChange={setPr('contactName')} /></Field>
-                                                <Field label="Phone"><input className={input} value={p.phone} onChange={setPr('phone')} /></Field>
-                                                <Field label="Interested in"><input className={input} value={p.interest} onChange={setPr('interest')} placeholder="e.g. POS, ERP" /></Field>
+                                                <TextField label="Company" icon={<Building2 size={18} />} value={p.company} onChange={setPr('company')} />
+                                                <TextField label="Contact person" icon={<User size={18} />} value={p.contactName} onChange={setPr('contactName')} />
+                                                <TextField label="Phone" icon={<Phone size={18} />} type="tel" value={p.phone} onChange={setPr('phone')} />
+                                                <TextField label="Interested in" icon={<Package size={18} />} value={p.interest} onChange={setPr('interest')} />
                                           </div>
                                     </div>
                               )}
@@ -113,10 +115,10 @@ export default function VisitEntry({ onClose, onSaved }) {
 
                         <section className="space-y-4">
                               <div className="grid gap-4 md:grid-cols-2">
-                                    <Field label="Purpose"><input className={input} value={f.purpose} onChange={set('purpose')} placeholder="e.g. Product demo" /></Field>
-                                    <Field label="Outcome"><select className={input} value={f.outcome} onChange={set('outcome')}><option value="">Select…</option>{OUTCOMES.map((o) => <option key={o}>{o}</option>)}</select></Field>
+                                    <TextField label="Purpose" icon={<Target size={18} />} value={f.purpose} onChange={set('purpose')} />
+                                    <Dropdown label="Outcome" icon={<Flag size={18} />} value={f.outcome} onChange={(outcome) => setF((x) => ({ ...x, outcome }))} options={[{ value: '', label: 'Not selected' }, ...OUTCOMES.map((value) => ({ value, label: value }))]} />
                               </div>
-                              <Field label="Notes"><textarea rows={3} className={input} value={f.notes} onChange={set('notes')} placeholder="What was discussed?" /></Field>
+                              <TextField label="What was discussed?" icon={<NotebookPen size={18} />} multiline value={f.notes} onChange={set('notes')} />
                               <div>
                                     <p className="mb-1.5 text-xs font-semibold uppercase tracking-wide text-gray-400">Visit photos</p>
                                     <div className="flex flex-wrap gap-2">
@@ -135,12 +137,12 @@ export default function VisitEntry({ onClose, onSaved }) {
                                     </div>
                               </div>
                               <div className="grid gap-4 md:grid-cols-2">
-                                    <Field label="Move deal to"><select className={input} value={f.stage} onChange={set('stage')}><option value="">Keep current stage</option>{STAGES.filter((s) => s.id !== 'lost').map((s) => <option key={s.id} value={s.id}>{s.label}</option>)}</select></Field>
-                                    <Field label="Next follow-up"><input type="date" className={input} value={f.nextFollowUp} onChange={set('nextFollowUp')} /></Field>
+                                    <Dropdown label="Move deal to" icon={<TrendingUp size={18} />} value={f.stage} onChange={(stage) => setF((x) => ({ ...x, stage }))} options={[{ value: '', label: 'Keep current stage' }, ...STAGES.filter((s) => s.id !== 'lost').map((s) => ({ value: s.id, label: s.label, dot: s.color }))]} />
+                                    <DateField label="Next follow-up" value={f.nextFollowUp} onChange={(nextFollowUp) => setF((x) => ({ ...x, nextFollowUp }))} />
                               </div>
                         </section>
 
-                        <div className="flex items-center justify-end gap-3">
+                        <div className="sl-actions flex items-center justify-end gap-3">
                               {!gps && <span className="mr-auto text-xs text-amber-300">No location yet. You can still save, but it will show “No location”.</span>}
                               <button type="button" className={btnGhost} onClick={onClose}>Cancel</button>
                               <button className={btnPrimary} disabled={save.isPending}>{save.isPending ? 'Saving…' : 'Save visit'}</button>

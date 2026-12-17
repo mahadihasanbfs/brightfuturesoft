@@ -267,10 +267,6 @@ export const route = createBrowserRouter([
                         element: <Contact />
                   },
                   {
-                        path: "/sign_in",
-                        element: <SignIn />
-                  },
-                  {
                         path: "/sign_up",
                         element: <AdminRoute><SignUp /></AdminRoute>
                   },
@@ -287,6 +283,11 @@ export const route = createBrowserRouter([
 
 
             ]
+      },
+      // Sign-in stands on its own: no website header, footer or chat button.
+      {
+            path: '/sign_in',
+            element: <SignIn />
       },
       {
             path: '/dashboard',

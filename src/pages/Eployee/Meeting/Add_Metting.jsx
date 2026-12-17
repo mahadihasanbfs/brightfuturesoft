@@ -1,256 +1,146 @@
-import React, { useContext, useState } from 'react';
+import { useContext, useMemo, useRef, useState } from 'react';
 import Swal from 'sweetalert2';
-import Select from 'react-select';
-import { base_url } from '../../../layout/Title';
-
 import { useQuery } from '@tanstack/react-query';
-import { useNavigate } from 'react-router-dom';
 import JoditEditor from 'jodit-react';
+import { CalendarPlus, Check, Link2, Search, Type, Video, X } from 'lucide-react';
 import { AuthContext } from '../../../context/UseContext/AuthProvider';
+import { Modal, confirm } from '../Invoice/ui';
+import { base_url } from '../../../layout/Title';
+import { DateField, TextField, TimeField } from '../Sales/fields';
+import './meeting.css';
 
+const DURATIONS = [15, 30, 45, 60, 90, 120];
+const HEADERS = { 'content-type': 'application/json', author: 'bright_future_soft' };
 
-const Add_Meting = () => {
+const Avatar = ({ name, image }) => image
+      ? <img className="mt-avatar" src={image} alt="" />
+      : <i className="mt-avatar" aria-hidden="true">{(name || '?').trim().charAt(0).toUpperCase()}</i>;
+
+// Opened over the meeting list, so scheduling never leaves the page.
+export default function NewMeeting({ onClose, onCreated }) {
       const { user } = useContext(AuthContext);
-      const [selectedUsers, setSelectedUsers] = useState([{
-            name: user?.name,
-            email: user?.email,
-            image: user?.image
-      }]);
-      const [duration, setDuration] = useState(60); //
-      const [upload, setUpload] = useState(false)
-      const [uploading, set_uploading] = useState(false)
+      const [f, setF] = useState({ title: '', date: '', time: '', link: '' });
+      const [duration, setDuration] = useState(60);
+      const [createMeet, setCreateMeet] = useState(true);
+      const [chosen, setChosen] = useState(null); // null: just you, even if your profile loads late
+      const selectedUsers = chosen ?? (user?.email ? [{ name: user.name, email: user.email, image: user.image }] : []);
+      const [q, setQ] = useState('');
+      const [uploading, setUploading] = useState(false);
+      const agenda = useRef(''); // a ref, so typing does not re-render and reset the editor
+      const set = (k) => (e) => setF((x) => ({ ...x, [k]: e.target.value }));
 
-      const { data: all_users = [], refetch, isLoading } = useQuery({
-            queryKey: ["all_users"],
+      const { data: allUsers = [], isLoading } = useQuery({
+            queryKey: ['all_users'],
             queryFn: async () => {
-                  const res = await fetch(
-                        `${base_url}/auth/all?email=${user?.email}`,
-                        {
-                              headers: {
-                                    'content-type': 'application/json',
-                                    'author': 'bright_future_soft'
-                              },
-                              method: 'GET',
-                        }
-                  );
-                  const data = await res.json();
-                  return data.data;
+                  const res = await fetch(`${base_url}/auth/all?email=${user?.email}`, { headers: HEADERS });
+                  return (await res.json()).data || [];
             },
       });
 
+      const editor = useMemo(() => ({
+            height: 260,
+            placeholder: 'What will you talk about?',
+            toolbarSticky: false,
+            toolbarAdaptive: false,
+            showCharsCounter: false,
+            showWordsCounter: false,
+            showXPathInStatusbar: false,
+            buttons: ['bold', 'italic', 'underline', '|', 'ul', 'ol', '|', 'link', '|', 'undo', 'redo'],
+      }), []);
 
+      const picked = new Set(selectedUsers.map((u) => u.email));
+      const toggle = (u) => setChosen(picked.has(u.email) ? selectedUsers.filter((x) => x.email !== u.email) : [...selectedUsers, { name: u.name, email: u.email, image: u.image }]);
+      const found = allUsers.filter((u) => `${u.name} ${u.email}`.toLowerCase().includes(q.trim().toLowerCase()));
+      const missing = [!f.title.trim() && 'title', !f.date && 'date', !f.time && 'time'].filter(Boolean);
 
-
-
-      const navigate = useNavigate()
-
-
-
-      const meeting = (e) => {
+      const meeting = async (e) => {
             e.preventDefault();
-            set_uploading(true)
-            const form = e.target;
-            const title = form.title.value;
-            const agenda = form.agenda.value;
-            const date = form.date.value;
-            const link = form.link.value;
-            const data = {
-                  title,
-                  agenda,
-                  date,
-                  duration,
-                  link,
-                  selectedUsers,
-                  status: 'pending',
-
-            };
-
-            console.log(data);
-            fetch(`${base_url}/meeting/add-meeting`, {
-                  method: 'POST',
-                  headers: {
-                        'content-type': 'application/json',
-                        'author': 'bright_future_soft'
-                  },
-                  body: JSON.stringify(data)
-            })
-                  .then(res => res.json())
-                  .then(data => {
-                        console.log(data);
-                        set_uploading(false)
-                        if (data.success) {
-                              Swal.fire('Meeting Schedule Publish Successfully', ' ', 'success')
-                              form.reset()
-                              navigate('/dashboard/meeting_management')
-                        }
-                  })
-      }
-
-
-
-      const options = all_users.map(user => ({
-            value: user?.email,
-            image: user?.image,
-            label: user?.name
-      }));
-
-      const handleChange = selectedOptions => {
-            const formattedSelections = selectedOptions.map(option => ({
-                  name: option.label,
-                  email: option.value,
-                  image: option.image
-            }));
-            setSelectedUsers(formattedSelections);
+            if (missing.length || uploading) return;
+            setUploading(true);
+            try {
+                  const res = await fetch(`${base_url}/meeting/add-meeting`, {
+                        method: 'POST',
+                        headers: HEADERS,
+                        body: JSON.stringify({ title: f.title.trim(), agenda: agenda.current, date: `${f.date}T${f.time}`, duration, link: createMeet ? '' : f.link.trim(), createMeet, selectedUsers, status: 'pending' }),
+                  });
+                  const data = await res.json();
+                  if (!data.success) throw new Error(data.message || 'The meeting was not saved.');
+                  if (createMeet && !data.data?.link) Swal.fire('Saved without a Meet link', 'The server did not create one. Restart or update the backend, then schedule again.', 'warning');
+                  onCreated(data.data?._id);
+            } catch (err) {
+                  Swal.fire('Could not schedule the meeting', err.message, 'error');
+            } finally {
+                  setUploading(false);
+            }
       };
 
-      const formatOptionLabel = ({ label, image }) => (
-            <div className="flex items-center">
-                  <img
-                        src={image} // User image URL
-                        alt={label}
-                        className="w-8 h-8 rounded-full mr-2 bg-gray-900 text-white"
-                  />
-                  <span>{label}</span>
-            </div>
-      );
-
-      const customSingleValue = ({ data }) => (
-            <div className="flex items-center">
-                  <img
-                        src={data.image} // User image URL
-                        alt={data.label}
-                        className="w-8 h-8 rounded-full bg-gray-900 text-white mr-2"
-                  />
-            </div>
-      );
-
-      const customStyles = {
-            container: (provided) => ({
-                  ...provided,
-                  width: '100%',
-                  backgroundColor: '#1a202c', // Tailwind `bg-gray-900` color
-            }),
-            control: (provided) => ({
-                  ...provided,
-                  backgroundColor: '#1a202c', // Tailwind `bg-gray-900` color
-                  border: '1px solid #4a5568', // Optional: Border color for better visibility
-                  boxShadow: 'none', // Remove default shadow
-                  '&:hover': {
-                        border: '1px solid #4a5568', // Optional: Border color on hover
-                  }
-            }),
-            menu: (provided) => ({
-                  ...provided,
-                  backgroundColor: '#1a202c', // Tailwind `bg-gray-900` color
-            }),
-            option: (provided, state) => ({
-                  ...provided,
-                  backgroundColor: state.isSelected ? '#4a5568' : '#1a202c', // Tailwind `bg-gray-900` color
-                  color: '#ffffff', // White text
-            }),
-            singleValue: (provided) => ({
-                  ...provided,
-                  color: '#ffffff', // White text for selected value
-            }),
-            placeholder: (provided) => ({
-                  ...provided,
-                  color: '#ffffff', // White placeholder text
-            }),
-      };
-
-
+      // A stray click outside must not throw away what was typed.
+      const close = async () => ((f.title.trim() || agenda.current) && !(await confirm('Discard this meeting?', 'Discard'))) || onClose();
 
       return (
-            <div>
-                  <div className='py-20 flex justify-center px-1  sm:max-w-xl md:max-w-full lg:max-w-screen-xl md:px-24 lg:px-8 md:w-[80%] w-[95%] mt-5'>
-                        <form onSubmit={meeting} className='w-10/12'>
-                              <h1 className='text-2xl font-bold text-center text-white py-8'>Upload New Meeting Schedule</h1>
+            <Modal title="New meeting" onClose={close} wide className="mt-dialog mt-compose">
+                  <form onSubmit={meeting}>
+                        <div className="mt-grid">
+                              <div>
+                                    <section className="mt-card">
+                                          <TextField label="Meeting title" icon={<Type size={18} />} value={f.title} onChange={set('title')} />
+                                          <h2>Agenda</h2>
+                                          <JoditEditor config={editor} onChange={(value) => { agenda.current = value; }} />
+                                    </section>
+                              </div>
+                              <div>
+                                    <section className="mt-card">
+                                          <h2>When and where</h2>
+                                          <div className="mt-pair">
+                                                <DateField label="Date" value={f.date} onChange={(date) => setF((x) => ({ ...x, date }))} />
+                                                <TimeField label="Start time" value={f.time} onChange={(time) => setF((x) => ({ ...x, time }))} />
+                                          </div>
+                                          <span className="mt-label" id="mt-duration">Duration (minutes)</span>
+                                          <div className="mt-chips" role="group" aria-labelledby="mt-duration">
+                                                {DURATIONS.map((m) => <button key={m} type="button" aria-pressed={duration === m} onClick={() => setDuration(m)}>{m}</button>)}
+                                          </div>
+                                          <span className="mt-label" id="mt-where">Where</span>
+                                          <div className="mt-segment" role="group" aria-labelledby="mt-where">
+                                                <button type="button" aria-pressed={createMeet} onClick={() => setCreateMeet(true)}><Video size={16} /> Google Meet</button>
+                                                <button type="button" aria-pressed={!createMeet} onClick={() => setCreateMeet(false)}><Link2 size={16} /> Other link</button>
+                                          </div>
+                                          {createMeet
+                                                ? <p className="mt-hint">A Meet link is created when you schedule. {selectedUsers.length === 1 ? 'The selected person is added as a guest' : `All ${selectedUsers.length} selected people are added as guests`} and emailed the link.</p>
+                                                : <TextField label="Meeting link" icon={<Link2 size={18} />} value={f.link} onChange={set('link')} />}
+                                    </section>
 
-                              <input className='w-full p-2 my-2 rounded border border-gray-600 focus:border-gray-100   bg-gray-900  text-white' name='title' placeholder='Input meeting title' type="text" />
-                              <JoditEditor
-                                    config={{
-                                          readonly: false,
-                                          theme: "dark",
-                                          height: 200,
-                                          style: {
-                                                backgroundColor: "#1f2937",
-                                                color: "#ffffff",
-                                          },
-                                          toolbarSticky: false,
-                                          toolbarAdaptive: false,
-                                          toolbarButtonSize: "small",
-                                          buttons: [
-                                                "bold",
-                                                "italic",
-                                                "underline",
-                                                "|",
-                                                "ul",
-                                                "ol",
-                                                "|",
-                                                "link",
-                                                "|",
-                                                "undo",
-                                                "redo",
-                                                "brush",
-                                                "paragraph",
-                                          ],
-                                          uploader: {
-                                                insertImageAsBase64URI: true,
-                                          },
-                                          removeButtons: ["source", "video", "fullsize", "about"],
-                                    }}
-                                    name="agenda"
-                                    className="jodit-editor"
-                              />
-
-                              {/* <textarea name="agenda" className='w-full my-2 rounded bg-gray-900  text-white' id="" placeholder='Describe here meeting agenda'></textarea> */}
-                              <input className='w-full my-2 rounded border-gray-600 border p-2  text-gray-100/60' name='date' placeholder='Select date and time' type="datetime-local" />
-                              <input
-                                    className="w-full my-2 rounded bg-gray-900 border border-gray-600 p-2  text-white"
-                                    name="timeline"
-                                    placeholder="Meeting Duration"
-                                    type="number"
-                                    value={duration}
-                                    onChange={(e) => setDuration(Number(e.target.value))}
-                                    min={10}
-                                    step={10}
-                              />
-
-                              <input className='w-full my-2 p-2 rounded bg-gray-900 border  border-gray-600 focus:border-gray-100  text-white' name='link' placeholder='Provide here meeting link' type="text" />
-                              <Select
-                                    className='w-full my-2 rounded bg-gray-900 border border-gray-600 focus:border-gray-100  text-white'
-                                    isMulti
-                                    options={options}
-                                    value={selectedUsers.map(user => ({
-                                          value: user?.email,
-                                          label: user?.name,
-                                          image: user?.image
-                                    }))}
-                                    styles={customStyles}
-                                    onChange={handleChange}
-                                    formatOptionLabel={formatOptionLabel}
-                                    components={{ SingleValue: customSingleValue }}
-                                    placeholder="Select users who have permission"
-                              />
-
-                              <br />
-                              <button
-                                    type='submit'
-                                    className="group flex items-center justify-center gap-4 w-full border border-indigo-600 bg-indigo-600 px-10 py-3 transition-colors hover:bg-transparent focus:outline-none focus:ring"
-
-                              >
-                                    <span
-                                          className="font-medium text-white transition-colors text-center group-hover:text-indigo-600 group-active:text-indigo-500"
-                                    >
-                                          {uploading ? 'Uploading...' : 'Add Meeting'}
-                                    </span>
-
-
-                              </button>
-                        </form>
-                  </div>
-            </div>
+                                    <section className="mt-card">
+                                          <div className="mt-label"><h2>People</h2><span>{selectedUsers.length} selected</span></div>
+                                          {selectedUsers.length > 0 && (
+                                                <div className="mt-picked">
+                                                      {selectedUsers.map((u) => <button key={u.email} type="button" onClick={() => toggle(u)} aria-label={`Remove ${u.name}`}><Avatar {...u} />{u.name}<X size={14} /></button>)}
+                                                </div>
+                                          )}
+                                          <label className="mt-search">
+                                                <Search size={18} aria-hidden="true" />
+                                                <input type="search" aria-label="Search people" placeholder="Search people" value={q} onChange={(e) => setQ(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && e.preventDefault()} />
+                                          </label>
+                                          <ul className="mt-people">
+                                                {found.map((u) => (
+                                                      <li key={u.email}>
+                                                            <button type="button" aria-pressed={picked.has(u.email)} onClick={() => toggle(u)}>
+                                                                  <Avatar {...u} />
+                                                                  <span>{u.name}</span>
+                                                                  <b className="mt-check">{picked.has(u.email) && <Check size={14} />}</b>
+                                                            </button>
+                                                      </li>
+                                                ))}
+                                                {found.length === 0 && <li className="mt-label">{isLoading ? 'Loading people…' : 'No one matches that name.'}</li>}
+                                          </ul>
+                                    </section>
+                              </div>
+                        </div>
+                        <div className="mt-actions">
+                              {missing.length > 0 && <span className="mt-need">Add a {missing.join(', ')} to schedule</span>}
+                              <button type="button" className="mt-text" onClick={close}>Cancel</button>
+                              <button type="submit" className="mt-filled" disabled={uploading || missing.length > 0}><CalendarPlus size={18} /> {uploading ? 'Scheduling…' : 'Schedule meeting'}</button>
+                        </div>
+                  </form>
+            </Modal>
       );
-};
-
-export default Add_Meting;
+}

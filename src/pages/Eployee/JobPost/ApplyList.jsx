@@ -1,9 +1,16 @@
 "use client"
 
-import React, { useEffect, useRef, useState } from "react"
+import React, { useEffect, useState } from "react"
+import { Modal, confirm } from "../Invoice/ui"
+import { DateField, Dropdown, TextField, TimeField } from "../Sales/fields"
+import "./ApplyList.css"
+import PdfPages from "./PdfPages"
 import { useQuery } from "@tanstack/react-query"
 import { useLocation } from "react-router-dom"
+import { ArrowLeft, Briefcase, CalendarClock, Check, Clock, MoreVertical, Search, Trash2, Copy, Download, ExternalLink, FileText, Loader2, Mail, Phone, Star, Wallet, X } from "lucide-react"
+import { isNativeApp } from "../../../nativeApp"
 import { base_url } from "../../../layout/Title"
+import "./ApplicationDetails.css"
 
 const PAGE_SIZE_OPTIONS = [10, 20, 50, 100, 500]
 
@@ -60,17 +67,23 @@ const Toast = ({ message, type, onClose }) => {
       )
 }
 
+const STATUSES = [["all", "All Status"], ["shortlisted", "Shortlisted"], ["pending", "Pending Review"], ["rejected", "Rejected"], ["interview", "Interview Scheduled"]]
+
+const ROW_ACTIONS = [
+      { value: "shortlisted", label: "Mark shortlisted", color: "#22a55a", icon: <Check size={19} /> },
+      { value: "interview", label: "Mark interview scheduled", color: "#4c8df6", icon: <CalendarClock size={19} /> },
+      { value: "pending", label: "Mark pending review", color: "#e8a33d", icon: <Clock size={19} /> },
+      { value: "rejected", label: "Mark rejected", color: "#e5534b", icon: <X size={19} /> },
+      { value: "delete", label: "Delete application", color: "#e5534b", icon: <Trash2 size={19} />, danger: true },
+]
+
 const Apply_List = () => {
       const location = useLocation()
       const [show, set_show] = useState(null)
       const [resume, setResume] = useState(null)
       const [selectedApplications, setSelectedApplications] = useState([])
-      const [sortConfig, setSortConfig] = useState({
-            key: null,
-            direction: "asc"
-      })
+      const [sort, setSort] = useState("newest")
       const [filterStatus, setFilterStatus] = useState("all")
-      const [copied, setCopied] = useState(false)
       const [searchQuery, setSearchQuery] = useState("")
       const [showEmailModal, setShowEmailModal] = useState(false)
       const [emailType, setEmailType] = useState("")
@@ -82,8 +95,6 @@ const Apply_List = () => {
       })
       const [currentPage, setCurrentPage] = useState(1)
       const [pageSize, setPageSize] = useState(10)
-      const [deletePopUp, setDeletePopUp] = useState(false)
-      const [deleteId, setDeleteId] = useState("")
       const [toast, setToast] = useState(null)
 
       const showToast = (message, type) => {
@@ -98,7 +109,8 @@ const Apply_List = () => {
                         {
                               headers: {
                                     "content-type": "application/json",
-                                    author: "bright_future_soft"
+                                    author: "bright_future_soft",
+                              Authorization: `Bearer ${localStorage.getItem("token")}`
                               },
                               method: "GET"
                         }
@@ -108,32 +120,28 @@ const Apply_List = () => {
             }
       })
 
-      const delete_meeting = id => {
-            setDeletePopUp(true)
-            setDeleteId(id)
-      }
-
-      const confirmDelete = async () => {
-            if (deleteId) {
+      const remove = async (job) => {
+            if (!(await confirm(`The application from ${job.full_name} will be removed permanently.`, "Delete"))) return
+            try {
                   const res = await fetch(
-                        `${base_url}/job-post/delete-job-apply?job_apply_id=${deleteId}`,
+                        `${base_url}/job-post/delete-job-apply?job_apply_id=${job._id}`,
                         {
                               headers: {
                                     "content-type": "application/json",
-                                    author: "bright_future_soft"
+                                    author: "bright_future_soft",
+                                    Authorization: `Bearer ${localStorage.getItem("token")}`
                               },
                               method: "DELETE"
                         }
                   )
                   const data = await res.json()
+                  showToast(data.message, data.success ? "success" : "error")
                   if (data.success) {
-                        showToast(data.message, "success")
+                        setSelectedApplications(prev => prev.filter(id => id !== job._id))
                         refetch()
-                  } else {
-                        showToast(data.message, "error")
                   }
-                  setDeletePopUp(false)
-                  setDeleteId("")
+            } catch (err) {
+                  showToast(err.message, "error")
             }
       }
 
@@ -146,7 +154,8 @@ const Apply_List = () => {
                               {
                                     headers: {
                                           "content-type": "application/json",
-                                          author: "bright_future_soft"
+                                          author: "bright_future_soft",
+                              Authorization: `Bearer ${localStorage.getItem("token")}`
                                     },
                                     method: "PUT",
                                     body: JSON.stringify({ status })
@@ -171,7 +180,8 @@ const Apply_List = () => {
                   {
                         headers: {
                               "content-type": "application/json",
-                              author: "bright_future_soft"
+                              author: "bright_future_soft",
+                              Authorization: `Bearer ${localStorage.getItem("token")}`
                         },
                         method: "PUT",
                         body: JSON.stringify({ status })
@@ -186,28 +196,24 @@ const Apply_List = () => {
             }
       }
 
-      const handleSort = key => {
-            let direction = "asc"
-            if (sortConfig.key === key && sortConfig.direction === "asc")
-                  direction = "desc"
-            setSortConfig({ key, direction })
-      }
-
-      const handleSearch = e => setSearchQuery(e.target.value)
+      const jobId = new URLSearchParams(location.search).get("job_post_id")
+      const { data: jobTitle = "" } = useQuery({
+            queryKey: ["job_title", jobId],
+            enabled: Boolean(jobId),
+            queryFn: async () => {
+                  const res = await fetch(`${base_url}/job-post/get-job-by-id?job_post_id=${encodeURIComponent(jobId)}`)
+                  const d = await res.json()
+                  return d?.data?.job_position || ""
+            }
+      })
 
       const sortedData = React.useMemo(() => {
-            const sortableData = [...job_data]
-            if (sortConfig.key) {
-                  sortableData.sort((a, b) => {
-                        if (a[sortConfig.key] < b[sortConfig.key])
-                              return sortConfig.direction === "asc" ? -1 : 1
-                        if (a[sortConfig.key] > b[sortConfig.key])
-                              return sortConfig.direction === "asc" ? 1 : -1
-                        return 0
-                  })
-            }
-            return sortableData
-      }, [job_data, sortConfig])
+            const list = [...job_data]
+            if (sort === "name") list.sort((a, b) => String(a.full_name).localeCompare(String(b.full_name)))
+            else if (sort === "experience") list.sort((a, b) => (parseFloat(b.experience_in_years) || 0) - (parseFloat(a.experience_in_years) || 0))
+            else list.reverse() // the server returns the oldest first
+            return list
+      }, [job_data, sort])
 
       const filteredData = sortedData.filter(job => {
             if (filterStatus === "all") return true
@@ -265,11 +271,26 @@ const Apply_List = () => {
             setShowInterviewModal(true)
       }
 
+      // Applications only store job_post_id, so look the position titles up once per job.
+      const loadJobTitles = async (candidates) => {
+            const ids = [...new Set(candidates.map((c) => c.job_post_id).filter(Boolean))]
+            const titles = {}
+            await Promise.all(ids.map(async (id) => {
+                  try {
+                        const res = await fetch(`${base_url}/job-post/get-job-by-id?job_post_id=${encodeURIComponent(id)}`)
+                        const d = await res.json()
+                        titles[id] = d?.data?.job_position || ""
+                  } catch { titles[id] = "" }
+            }))
+            return titles
+      }
+
       const sendBulkEmail = async (subject, message, type) => {
             const selectedCandidates = job_data.filter(job =>
                   selectedApplications.includes(job._id)
             )
             const bccEmails = [{ email: "hr@brightfuturesoft.com" }]
+            const jobTitles = await loadJobTitles(selectedCandidates)
 
             let newStatus = null
             if (type === "shortlist") newStatus = "shortlisted"
@@ -283,6 +304,7 @@ const Apply_List = () => {
                   const htmlContent = getEmailTemplate({
                         type,
                         candidateName: job.full_name,
+                        jobTitle: jobTitles[job.job_post_id],
                         interviewData
                   })
                   try {
@@ -291,7 +313,8 @@ const Apply_List = () => {
                               method: "POST",
                               headers: {
                                     "content-type": "application/json",
-                                    author: "bright_future_soft"
+                                    author: "bright_future_soft",
+                              Authorization: `Bearer ${localStorage.getItem("token")}`
                               },
                               body: JSON.stringify({
                                     sender: {
@@ -329,11 +352,13 @@ const Apply_List = () => {
             )
             await bulk_update_status(selectedApplications, "interview")
             refetch()
+            const jobTitles = await loadJobTitles(selectedCandidates)
 
             for (const job of selectedCandidates) {
                   const htmlContent = getEmailTemplate({
                         type: "interview",
                         candidateName: job.full_name,
+                        jobTitle: jobTitles[job.job_post_id],
                         interviewData
                   })
                   try {
@@ -341,7 +366,8 @@ const Apply_List = () => {
                               method: "POST",
                               headers: {
                                     "content-type": "application/json",
-                                    author: "bright_future_soft"
+                                    author: "bright_future_soft",
+                              Authorization: `Bearer ${localStorage.getItem("token")}`
                               },
                               body: JSON.stringify({
                                     sender: {
@@ -369,29 +395,11 @@ const Apply_List = () => {
             setSelectedApplications([])
       }
 
-      if (isLoading) {
-            return (
-                  <div className="flex items-center justify-center min-h-screen bg-gray-900">
-                        <div className="flex flex-col items-center gap-4">
-                              <div className="w-12 h-12 border-2 border border-gray-500  border-t-gray-500 rounded-full animate-spin"></div>
-                              <p className="text-muted text-sm">Loading applications...</p>
-                        </div>
-                  </div>
-            )
-      }
-
-      const handleCopy = () => {
-            if (resume) {
-                  navigator.clipboard.writeText(resume).then(() => {
-                        setCopied(true)
-                        setTimeout(() => setCopied(false), 2000)
-                  })
-            }
-      }
+      const count = (key) => job_data.filter(job => (job.status || "pending") === key).length
+      const allSelected = searchFilter.length > 0 && searchFilter.every(job => selectedApplications.includes(job._id))
 
       return (
-            <div className="min-h-screen bg-gray-900 text-white">
-                  {/* Toast Notification */}
+            <div className="al">
                   {toast && (
                         <Toast
                               message={toast.message}
@@ -400,622 +408,119 @@ const Apply_List = () => {
                         />
                   )}
 
-                  <div className="max-w-[1600px] mx-auto px-6 py-8">
-                        {/* Header */}
-                        <div className="mb-8">
-                              <div className="flex items-center gap-3 mb-6">
-                                    <button
-                                          onClick={() => window.history.back()}
-                                          className="flex items-center gap-2 px-4 py-2 bg-surface   border border-gray-500  rounded-lg text-muted hover:text-foreground hover:border-hover transition-all"
-                                    >
-                                          <svg
-                                                className="w-4 h-4"
-                                                fill="none"
-                                                viewBox="0 0 24 24"
-                                                stroke="currentColor"
-                                          >
-                                                <path
-                                                      strokeLinecap="round"
-                                                      strokeLinejoin="round"
-                                                      strokeWidth={2}
-                                                      d="M15 19l-7-7 7-7"
-                                                />
-                                          </svg>
-                                          Back to Job Posts
-                                    </button>
-                              </div>
-                              <div className="flex items-center justify-between">
-                                    <div>
-                                          <h1 className="text-3xl font-bold text-foreground mb-2">
-                                                Application Management
-                                          </h1>
-                                          <p className="text-foreground">
-                                                Review and manage candidate applications
-                                          </p>
-                                    </div>
-                                    <div className="flex items-center gap-2 px-4 py-2 bg-surface border border-gray-500 border rounded-lg">
-                                          <div className="w-2 h-2 rounded-full bg-green-500 animate-pulse"></div>
-                                          <span className="text-sm text-muted">
-                                                {job_data.length} Total Applications
-                                          </span>
-                                    </div>
-                              </div>
+                  <button type="button" className="al-back" onClick={() => window.history.back()}><ArrowLeft size={17} /> Back to Job Posts</button>
+
+                  <header className="al-head">
+                        <div>
+                              <h1>Application Management</h1>
+                              <p>{jobTitle ? `${jobTitle} · ` : ""}Review and manage candidate applications</p>
                         </div>
+                        <span className="al-total"><i /> {job_data.length} Total Applications</span>
+                  </header>
 
-                        {/* Filters and Search */}
-                        <div className="border border-gray-500 border  rounded-lg p-6 mb-6">
-                              <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4 mb-4">
-                                    <div className="flex flex-wrap items-center gap-3">
-                                          <div className="relative inline-block w-56">
-                                                <select
-                                                      value={filterStatus}
-                                                      onChange={(e) => {
-                                                            setFilterStatus(e.target.value);
-                                                            setSelectedApplications([]);
-                                                            setCurrentPage(1);
-                                                      }}
-                                                      className="
-      w-full appearance-none px-4 py-2.5 pr-10  rounded-xl border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-800 text-gray-800 dark:text-gray-100 text-sm font-medium shadow-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 transition-all duration-200
-    "
-                                                >
-                                                      <option value="all">All Status</option>
-                                                      <option value="shortlisted">Shortlisted</option>
-                                                      <option value="pending">Pending Review</option>
-                                                      <option value="rejected">Rejected</option>
-                                                      <option value="interview">Interview Scheduled</option>
-                                                </select>
+                  <section className="al-panel al-filters">
+                        <Dropdown label="Status" value={filterStatus} onChange={v => { setFilterStatus(v); setSelectedApplications([]); setCurrentPage(1) }} options={STATUSES.map(([value, label]) => ({ value, label: `${label} (${value === "all" ? job_data.length : count(value)})` }))} />
+                        <span className="al-count">{searchFilter.length} of {job_data.length} applications</span>
+                        <label className="al-search">
+                              <Search size={18} aria-hidden="true" />
+                              <input type="search" aria-label="Search applications" placeholder="Search applications..." value={searchQuery} onChange={e => { setSearchQuery(e.target.value); setCurrentPage(1) }} />
+                        </label>
+                        {selectedApplications.length > 0 && (
+                              <div className="al-bulk" role="toolbar" aria-label="Actions for selected applications">
+                                    <b>{selectedApplications.length} selected</b>
+                                    <button type="button" className="al-ok" onClick={handleSendShortlistEmail}><Check size={17} /> Shortlist</button>
+                                    <button type="button" className="al-no" onClick={handleSendRejectEmail}><X size={17} /> Reject</button>
+                                    <button type="button" className="al-when" onClick={handleScheduleInterview}><CalendarClock size={17} /> Schedule Interview</button>
+                              </div>
+                        )}
+                  </section>
 
-                                                {/* Custom Dropdown Icon */}
-                                                <div className="pointer-events-none absolute inset-y-0 right-3 flex items-center text-gray-500 dark:text-gray-400">
-                                                      <svg
-                                                            className="w-4 h-4"
-                                                            fill="none"
-                                                            stroke="currentColor"
-                                                            strokeWidth="2"
-                                                            viewBox="0 0 24 24"
-                                                      >
-                                                            <path strokeLinecap="round" strokeLinejoin="round" d="M19 9l-7 7-7-7" />
-                                                      </svg>
+                  <section className="al-panel al-table">
+                        {isLoading ? <p className="al-empty"><Loader2 size={24} className="animate-spin" /> Loading applications…</p> : searchFilter.length === 0 ? (
+                              <p className="al-empty"><FileText size={34} /><b>No applications found</b>Try adjusting your filters or search query</p>
+                        ) : (
+                              <>
+                                    <div className="al-row al-th">
+                                          <input type="checkbox" aria-label="Select all" checked={allSelected} onChange={handleSelectAll} />
+                                          <span>#</span>
+                                          <button type="button" onClick={() => setSort(sort === "name" ? "newest" : "name")}>Candidate {sort === "name" && "↑"}</button>
+                                          <span>Contact</span>
+                                          <button type="button" onClick={() => setSort(sort === "experience" ? "newest" : "experience")}>Experience {sort === "experience" && "↓"}</button>
+                                          <span>Status</span>
+                                          <span>Actions</span>
+                                    </div>
+                                    {paginatedData.map((job, index) => {
+                                          const status = job.status || "pending"
+                                          return (
+                                                <div key={job._id} className="al-row" data-picked={selectedApplications.includes(job._id) || undefined}>
+                                                      <input type="checkbox" aria-label={`Select ${job.full_name}`} checked={selectedApplications.includes(job._id)} onChange={() => handleSelectApplication(job._id)} />
+                                                      <span className="al-no-col">{(currentPage - 1) * pageSize + index + 1}</span>
+                                                      <strong>{job.full_name}</strong>
+                                                      <span className="al-contact"><span>{job.email_address}</span><small>{job.phone_number}</small></span>
+                                                      <span className="al-exp"><span>{job.salary_expectation ? `${job.salary_expectation.split(" ")[0]} BDT` : "—"}</span><small>{parseFloat(job.experience_in_years) || 0} Years</small></span>
+                                                      <em className={`al-status al-${status}`}>{DETAIL_STATUS[status] || "Pending"}</em>
+                                                      <div className="al-actions">
+                                                            <button type="button" onClick={() => setResume(job.resume)} disabled={!job.resume}>Resume</button>
+                                                            <button type="button" className="al-view" onClick={() => set_show(job)}>View</button>
+                                                            <Dropdown className="al-more" label={job.full_name} value="" icon={<MoreVertical size={18} />} onChange={v => (v === "delete" ? remove(job) : shortlist_status(job._id, v))} options={ROW_ACTIONS.filter(o => o.value !== status)} />
+                                                      </div>
                                                 </div>
-                                          </div>
-                                          <div className="h-6 w-px bg-border"></div>
-                                          <span className="text-sm text-muted font-mono">
-                                                {searchFilter.length} of {job_data.length} applications
-                                          </span>
-                                    </div>
-                                    <div className="relative">
-                                          <input
-                                                type="text"
-                                                className="w-full lg:w-80 pl-10 pr-4 py-2 bg-surface-elevated border border-gray-500 border border-gray-500 rounded-lg text-foreground text-sm placeholder:text-subtle focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent transition-all"
-                                                placeholder="Search applications..."
-                                                onChange={handleSearch}
-                                                value={searchQuery}
-                                          />
-                                          <svg
-                                                className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-subtle"
-                                                fill="none"
-                                                viewBox="0 0 24 24"
-                                                stroke="currentColor"
-                                          >
-                                                <path
-                                                      strokeLinecap="round"
-                                                      strokeLinejoin="round"
-                                                      strokeWidth={2}
-                                                      d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"
-                                                />
-                                          </svg>
-                                    </div>
-                              </div>
-
-                              {/* Bulk Actions */}
-                              {selectedApplications.length > 0 && (
-                                    <div className="flex flex-wrap items-center gap-3 pt-4">
-                                          <span className="text-sm text-muted">
-                                                {selectedApplications.length} selected
-                                          </span>
-                                          <div className="h-6 w-px bg-border"></div>
-                                          <button
-                                                onClick={handleSendShortlistEmail}
-                                                className="px-4 py-2 bg-green-500 border border-gray-500 border-gray-500 text-success rounded-lg text-sm font-medium hover:bg-success hover:text-success-bg transition-all flex items-center gap-2"
-                                          >
-                                                <svg
-                                                      className="w-4 h-4"
-                                                      fill="none"
-                                                      viewBox="0 0 24 24"
-                                                      stroke="currentColor"
-                                                >
-                                                      <path
-                                                            strokeLinecap="round"
-                                                            strokeLinejoin="round"
-                                                            strokeWidth={2}
-                                                            d="M5 13l4 4L19 7"
-                                                      />
-                                                </svg>
-                                                Shortlist
-                                          </button>
-                                          <button
-                                                onClick={handleSendRejectEmail}
-                                                className="px-4 py-2 bg-red-400 border border-gray-500 border-danger-border border-gray-500 text-danger rounded-lg text-sm font-medium hover:bg-danger hover:text-red-800 transition-all flex items-center gap-2"
-                                          >
-                                                <svg
-                                                      className="w-4 h-4"
-                                                      fill="none"
-                                                      viewBox="0 0 24 24"
-                                                      stroke="currentColor"
-                                                >
-                                                      <path
-                                                            strokeLinecap="round"
-                                                            strokeLinejoin="round"
-                                                            strokeWidth={2}
-                                                            d="M6 18L18 6M6 6l12 12"
-                                                      />
-                                                </svg>
-                                                Reject
-                                          </button>
-                                          <button
-                                                onClick={handleScheduleInterview}
-                                                className="px-4 py-2 bg-yellow-500 border border-gray-500 border-info-border border-gray-500 text-info rounded-lg text-sm font-medium hover:bg-info hover:text-info-bg transition-all flex items-center gap-2"
-                                          >
-                                                <svg
-                                                      className="w-4 h-4"
-                                                      fill="none"
-                                                      viewBox="0 0 24 24"
-                                                      stroke="currentColor"
-                                                >
-                                                      <path
-                                                            strokeLinecap="round"
-                                                            strokeLinejoin="round"
-                                                            strokeWidth={2}
-                                                            d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"
-                                                      />
-                                                </svg>
-                                                Schedule Interview
-                                          </button>
-                                    </div>
-                              )}
-                        </div>
-
-                        {/* Table */}
-                        <div className="bg-surface border border-gray-500   rounded-lg overflow-hidden">
-                              <div className="overflow-x-auto">
-                                    <table className="w-full">
-                                          <thead>
-                                                <tr className="border-b border-gray-500">
-                                                      <th className="px-6 py-4 text-left">
-                                                            <input
-                                                                  type="checkbox"
-                                                                  className="w-4 h-4 rounded border border-gray-500 bg-surface-elevated text-primary cursor-pointer"
-                                                                  checked={
-                                                                        selectedApplications.length === searchFilter.length &&
-                                                                        searchFilter.length > 0
-                                                                  }
-                                                                  onChange={handleSelectAll}
-                                                            />
-                                                      </th>
-                                                      <th className="px-6 py-4 text-left text-xs font-medium text-muted uppercase tracking-wider">
-                                                            #
-                                                      </th>
-                                                      <th
-                                                            className="px-6 py-4 text-left text-xs font-medium text-muted uppercase tracking-wider cursor-pointer hover:text-foreground transition-colors"
-                                                            onClick={() => handleSort("full_name")}
-                                                      >
-                                                            <div className="flex items-center gap-2">
-                                                                  Candidate
-                                                                  {sortConfig.key === "full_name" && (
-                                                                        <span className="text-primary">
-                                                                              {sortConfig.direction === "asc" ? "↑" : "↓"}
-                                                                        </span>
-                                                                  )}
-                                                            </div>
-                                                      </th>
-                                                      <th className="px-6 py-4 text-left text-xs font-medium text-muted uppercase tracking-wider">
-                                                            Contact
-                                                      </th>
-                                                      <th
-                                                            className="px-6 py-4 text-left text-xs font-medium text-muted uppercase tracking-wider cursor-pointer hover:text-foreground transition-colors"
-                                                            onClick={() => handleSort("experience_in_years")}
-                                                      >
-                                                            <div className="flex items-center gap-2">
-                                                                  Experience
-                                                                  {sortConfig.key === "experience_in_years" && (
-                                                                        <span className="text-primary">
-                                                                              {sortConfig.direction === "asc" ? "↑" : "↓"}
-                                                                        </span>
-                                                                  )}
-                                                            </div>
-                                                      </th>
-                                                      <th className="px-6 py-4 text-left text-xs font-medium text-muted uppercase tracking-wider">
-                                                            Status
-                                                      </th>
-                                                      <th className="px-6 py-4 text-center text-xs font-medium text-muted uppercase tracking-wider">
-                                                            Actions
-                                                      </th>
-                                                </tr>
-                                          </thead>
-                                          <tbody className="divide-y divide-border divide-gray-500">
-                                                {paginatedData.map((job, index) => (
-                                                      <tr
-                                                            key={job._id}
-                                                            className="hover:bg-surface-elevated transition-colors group"
-                                                      >
-                                                            <td className="px-6 py-4">
-                                                                  <input
-                                                                        type="checkbox"
-                                                                        className="w-4 h-4 rounded border border-gray-500 bg-surface-elevated text-primary focus:ring-2 focus:ring-primary focus:ring-offset-0 focus:ring-offset-surface cursor-pointer"
-                                                                        checked={selectedApplications.includes(job._id)}
-                                                                        onChange={() => handleSelectApplication(job._id)}
-                                                                  />
-                                                            </td>
-                                                            <td className="px-6 py-4">
-                                                                  <span className="text-sm font-mono text-subtle">
-                                                                        {(currentPage - 1) * pageSize + index + 1}
-                                                                  </span>
-                                                            </td>
-                                                            <td className="px-6 py-4">
-                                                                  <div className="flex items-center gap-3">
-                                                                        <div>
-                                                                              <p className="text-sm font-medium text-foreground">
-                                                                                    {job?.full_name}
-                                                                              </p>
-                                                                        </div>
-                                                                  </div>
-                                                            </td>
-                                                            <td className="px-6 py-4">
-                                                                  <div className="space-y-1">
-                                                                        <p className="text-sm text-foreground font-mono">
-                                                                              {job?.email_address}
-                                                                        </p>
-                                                                        <p className="text-xs text-muted font-mono">
-                                                                              {job?.phone_number}
-                                                                        </p>
-                                                                  </div>
-                                                            </td>
-                                                            <td className="px-6 py-4">
-                                                                  <div className="space-y-1">
-                                                                        <p className="text-sm text-foreground font-medium">
-                                                                              {job?.salary_expectation?.split(" ")[0]} BDT
-                                                                        </p>
-                                                                        <p className="text-xs text-muted">
-                                                                              {job.experience_in_years?.slice(0, 3)} Years
-                                                                        </p>
-                                                                  </div>
-                                                            </td>
-                                                            <td className="px-6 py-4">
-                                                                  <StatusBadge status={job.status} />
-                                                            </td>
-                                                            <td className="px-6 py-4">
-                                                                  <div className="flex items-center justify-center gap-2">
-                                                                        <button
-                                                                              onClick={() => setResume(job?.resume)}
-                                                                              className="px-3 py-1.5 text-xs font-medium text-muted hover:text-foreground border border-gray-500 border border-gray-500 hover:border-hover rounded-lg transition-all"
-                                                                        >
-                                                                              Resume
-                                                                        </button>
-                                                                        <button
-                                                                              onClick={() => set_show(job)}
-                                                                              className="px-3 py-1.5 text-xs font-medium bg-blue-500 text-white rounded-lg hover:bg-blue-400 transition-all"
-                                                                        >
-                                                                              View
-                                                                        </button>
-                                                                        <ActionMenu
-                                                                              job={job}
-                                                                              shortlist_status={shortlist_status}
-                                                                              delete_meeting={delete_meeting}
-                                                                        />
-                                                                  </div>
-                                                            </td>
-                                                      </tr>
-                                                ))}
-                                          </tbody>
-                                    </table>
-                              </div>
-
-                              {/* Pagination */}
-                              <div className="flex items-center justify-between px-6 py-4 border-t ">
-                                    <div className="flex items-center gap-2">
-                                          <label className="text-sm text-muted">Rows per page:</label>
-                                          <div className="relative inline-block ">
-                                                <select
-                                                      value={pageSize}
-                                                      onChange={(e) => {
-                                                            setPageSize(Number(e.target.value));
-                                                            setCurrentPage(1);
-                                                      }}
-                                                      className="
-      w-full appearance-none
-      px-3 py-2 pr-9
-      rounded-xl
-      border border-gray-300 dark:border-gray-600
-      bg-white dark:bg-gray-800
-      text-gray-800 dark:text-gray-100
-      text-sm font-medium
-      shadow-sm
-      focus:outline-none
-      focus:ring-2 focus:ring-indigo-500
-      focus:border-indigo-500
-      transition-all duration-200
-    "
-                                                >
-                                                      {PAGE_SIZE_OPTIONS.map((size) => (
-                                                            <option key={size} value={size}>
-                                                                  {size} per page
-                                                            </option>
-                                                      ))}
-                                                </select>
-
-                                                {/* Dropdown Icon */}
-                                                <div className="pointer-events-none absolute inset-y-0 right-2 flex items-center text-gray-500 dark:text-gray-400">
-                                                      <svg
-                                                            className="w-4 h-4"
-                                                            fill="none"
-                                                            stroke="currentColor"
-                                                            strokeWidth="2"
-                                                            viewBox="0 0 24 24"
-                                                      >
-                                                            <path strokeLinecap="round" strokeLinejoin="round" d="M19 9l-7 7-7-7" />
-                                                      </svg>
-                                                </div>
-                                          </div>
-                                    </div>
-                                    <div className="flex items-center gap-4">
-                                          <span className="text-sm text-muted font-mono">
-                                                Page {currentPage} of {totalPages || 1}
-                                          </span>
-                                          <div className="flex items-center gap-2">
-                                                <button
-                                                      disabled={currentPage === 1}
-                                                      onClick={() => setCurrentPage(p => p - 1)}
-                                                      className="px-3 py-1.5 border border-gray-500 border border-gray-500 rounded-lg text-muted hover:text-foreground hover:border-hover disabled:opacity-30 disabled:cursor-not-allowed transition-all"
-                                                >
-                                                      Previous
-                                                </button>
-                                                <button
-                                                      disabled={currentPage === totalPages || totalPages === 0}
-                                                      onClick={() => setCurrentPage(p => p + 1)}
-                                                      className="px-3 py-1.5 border border-gray-500 border border-gray-500 rounded-lg text-muted hover:text-foreground hover:border-hover disabled:opacity-30 disabled:cursor-not-allowed transition-all"
-                                                >
-                                                      Next
-                                                </button>
-                                          </div>
-                                    </div>
-                              </div>
-
-                              {/* Empty State */}
-                              {searchFilter.length === 0 && (
-                                    <div className="text-center py-16 px-6">
-                                          <div className="inline-flex items-center justify-center w-16 h-16 rounded-full bg-surface-elevated border border-gray-500 border border-gray-500 mb-4">
-                                                <svg
-                                                      className="w-8 h-8 text-subtle"
-                                                      fill="none"
-                                                      viewBox="0 0 24 24"
-                                                      stroke="currentColor"
-                                                >
-                                                      <path
-                                                            strokeLinecap="round"
-                                                            strokeLinejoin="round"
-                                                            strokeWidth={1.5}
-                                                            d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"
-                                                      />
-                                                </svg>
-                                          </div>
-                                          <h3 className="text-lg font-medium text-foreground mb-2">
-                                                No applications found
-                                          </h3>
-                                          <p className="text-sm text-muted">
-                                                Try adjusting your filters or search query
-                                          </p>
-                                    </div>
-                              )}
-                        </div>
-
-                        {/* Modals */}
-                        {showEmailModal && (
-                              <EmailModal
-                                    emailType={emailType}
-                                    selectedCount={selectedApplications.length}
-                                    onClose={() => setShowEmailModal(false)}
-                                    onSend={(subject, message) =>
-                                          sendBulkEmail(subject, message, emailType)
-                                    }
-                              />
-                        )}
-
-                        {showInterviewModal && (
-                              <InterviewModal
-                                    selectedCount={selectedApplications.length}
-                                    interviewData={interviewData}
-                                    setInterviewData={setInterviewData}
-                                    onClose={() => setShowInterviewModal(false)}
-                                    onSchedule={scheduleInterview}
-                              />
-                        )}
-
-                        {deletePopUp && (
-                              <DeleteModal
-                                    onClose={() => setDeletePopUp(false)}
-                                    onConfirm={confirmDelete}
-                              />
-                        )}
-
-                        {show && (
-                              <ApplicationDetailsModal
-                                    application={show}
-                                    onClose={() => set_show(null)}
-                                    onStatusChange={status => {
-                                          shortlist_status(show._id, status)
-                                          set_show(null)
-                                    }}
-                                    onViewResume={() => setResume(show.resume)}
-                              />
-                        )}
-
-                        {resume && (
-                              <ResumeModal
-                                    resume={resume}
-                                    onClose={() => setResume(null)}
-                                    copied={copied}
-                                    onCopy={handleCopy}
-                              />
-                        )}
-                  </div>
-            </div>
-      )
-}
-
-const StatusBadge = ({ status }) => {
-      const getStatusStyles = () => {
-            switch (status) {
-                  case "shortlisted":
-                        return "text-green-300"
-                  case "rejected":
-                        return " text-red-500"
-                  case "interview":
-                        return "  text-blue-500"
-                  default:
-                        return "  text-yellow-500"
-            }
-      }
-
-      const getStatusText = () => {
-            switch (status) {
-                  case "shortlisted":
-                        return "Shortlisted"
-                  case "rejected":
-                        return "Rejected"
-                  case "interview":
-                        return "Interview"
-                  default:
-                        return "Pending"
-            }
-      }
-
-      const getStatusIcon = () => {
-            switch (status) {
-                  case "shortlisted":
-                        return "✓"
-                  case "rejected":
-                        return "✕"
-                  case "interview":
-                        return "📅"
-                  default:
-                        return "⏱"
-            }
-      }
-
-      return (
-            <span
-                  className={`inline-flex items-center gap-1.5 px-2.5 py-1 text-xs font-medium rounded-lg border border-gray-500 bg-gray-900 ${getStatusStyles()}`}
-            >
-                  <span>{getStatusIcon()}</span>
-                  {getStatusText()}
-            </span>
-      )
-}
-
-function ActionMenu({ job, shortlist_status, delete_meeting }) {
-      const [open, setOpen] = useState(false)
-      const menuRef = useRef(null)
-
-      useEffect(() => {
-            function handler(e) {
-                  if (menuRef.current && !menuRef.current.contains(e.target)) setOpen(false)
-            }
-            document.addEventListener("mousedown", handler)
-            return () => document.removeEventListener("mousedown", handler)
-      }, [])
-
-      return (
-            <div className="relative" ref={menuRef}>
-                  <button
-                        onClick={() => setOpen(o => !o)}
-                        className="p-2 rounded-lg hover:bg-surface-elevated border border-gray-500 border-transparent  transition-all"
-                        aria-label="Open actions"
-                  >
-                        <svg
-                              className="w-4 h-4 text-muted"
-                              fill="currentColor"
-                              viewBox="0 0 20 20"
-                        >
-                              <circle cx="10" cy="4" r="1.5" />
-                              <circle cx="10" cy="10" r="1.5" />
-                              <circle cx="10" cy="16" r="1.5" />
-                        </svg>
-                  </button>
-                  {open && (
-                        <div className="absolute right-0 bg-gray-900 mt-2 w-48  border border-gray-500  rounded-lg shadow-2xl z-50 overflow-hidden">
-                              <button
-                                    className={`w-full text-left px-4 py-2.5 text-green-500  text-sm transition-colors flex items-center gap-2 ${job.status === "shortlisted"
-                                          ? " bg-green-500 text-white"
-                                          : "text-foreground hover:bg-surface"
-                                          }`}
-                                    onClick={() => {
-                                          shortlist_status(
-                                                job._id,
-                                                job.status === "shortlisted" ? "pending" : "shortlisted"
                                           )
-                                          setOpen(false)
-                                    }}
-                              >
-                                    {job.status === "shortlisted" ? "✓" : "○"} Shortlist
-                              </button>
-                              <button
-                                    className={`w-full text-left px-4 py-2.5 text-red-400 text-sm transition-colors flex items-center gap-2 ${job.status === "rejected"
-                                          ? "bg-red-500 text-white"
-                                          : "text-foreground hover:bg-surface"
-                                          }`}
-                                    onClick={() => {
-                                          shortlist_status(
-                                                job._id,
-                                                job.status === "rejected" ? "pending" : "rejected"
-                                          )
-                                          setOpen(false)
-                                    }}
-                              >
-                                    {job.status === "rejected" ? "✓" : "○"} Reject
-                              </button>
-                              <button
-                                    className={`w-full text-left px-4 py-2.5 text-sm text-blue-500 transition-colors flex items-center gap-2 ${job.status === "interview"
-                                          ? "bg-blue-500 text-white"
-                                          : "text-foreground hover:bg-surface"
-                                          }`}
-                                    onClick={() => {
-                                          shortlist_status(
-                                                job._id,
-                                                job.status === "interview" ? "pending" : "interview"
-                                          )
-                                          setOpen(false)
-                                    }}
-                              >
-                                    {job.status === "interview" ? "✓" : "○"} Interview
-                              </button>
-                              <div className="h-px bg-border border-gray-500 my-1"></div>
-                              <button
-                                    className={`w-full text-left px-4 py-2.5 text-sm transition-colors text-red-500  flex items-center gap-2 `}
-                                    onClick={() => {
-                                          delete_meeting(job._id)
-                                          setOpen(false)
-                                    }}
-                              >
-                                    <svg
-                                          className="w-4 h-4"
-                                          fill="none"
-                                          viewBox="0 0 24 24"
-                                          stroke="currentColor"
-                                    >
-                                          <path
-                                                strokeLinecap="round"
-                                                strokeLinejoin="round"
-                                                strokeWidth={2}
-                                                d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"
-                                          />
-                                    </svg>
-                                    Delete
-                              </button>
-                        </div>
+                                    })}
+                                    <footer className="al-pages">
+                                          <span>Rows per page:</span>
+                                          <Dropdown label="Rows" value={pageSize} onChange={v => { setPageSize(v); setCurrentPage(1) }} options={PAGE_SIZE_OPTIONS.map(n => ({ value: n, label: `${n} per page` }))} />
+                                          <span className="al-page">Page {currentPage} of {totalPages || 1}</span>
+                                          <button type="button" disabled={currentPage === 1} onClick={() => setCurrentPage(p => p - 1)}>Previous</button>
+                                          <button type="button" disabled={currentPage >= totalPages} onClick={() => setCurrentPage(p => p + 1)}>Next</button>
+                                    </footer>
+                              </>
+                        )}
+                  </section>
+
+                  {showEmailModal && (
+                        <EmailModal
+                              emailType={emailType}
+                              selectedCount={selectedApplications.length}
+                              onClose={() => setShowEmailModal(false)}
+                              onSend={(subject, message) => sendBulkEmail(subject, message, emailType)}
+                        />
+                  )}
+
+                  {showInterviewModal && (
+                        <InterviewModal
+                              selectedCount={selectedApplications.length}
+                              interviewData={interviewData}
+                              setInterviewData={setInterviewData}
+                              onClose={() => setShowInterviewModal(false)}
+                              onSchedule={scheduleInterview}
+                        />
+                  )}
+
+                  {show && (
+                        <ApplicationDetailsModal
+                              application={show}
+                              onClose={() => set_show(null)}
+                              onStatusChange={status => {
+                                    shortlist_status(show._id, status)
+                                    set_show(null)
+                              }}
+                              onViewResume={() => setResume(show.resume)}
+                        />
+                  )}
+
+                  {resume && (
+                        <ResumeModal
+                              key={resume}
+                              resume={resume}
+                              name={job_data?.find((a) => a.resume === resume)?.full_name}
+                              onClose={() => setResume(null)}
+                        />
                   )}
             </div>
       )
 }
+
 
 function EmailModal({ emailType, selectedCount, onClose, onSend }) {
       const [subject, setSubject] = useState(
@@ -1032,137 +537,21 @@ function EmailModal({ emailType, selectedCount, onClose, onSend }) {
                         ? "Dear Candidate,\n\nThank you for your interest in our company. After careful consideration, we regret to inform you that we will not be moving forward with your application at this time.\n\nWe wish you the best in your job search.\n\nBest regards,\nHR Team"
                         : "Dear Candidate,\n\nYou have been selected for an interview.\n\nBest regards,\nHR Team"
       )
-
-      const getModalColor = () => {
-            switch (emailType) {
-                  case "shortlist":
-                        return "border-success-border"
-                  case "reject":
-                        return "border-danger-border"
-                  default:
-                        return "border-info-border"
-            }
-      }
-
-      const getButtonColor = () => {
-            switch (emailType) {
-                  case "shortlist":
-                        return "bg-green-500 hover:bg-green-600"
-                  case "reject":
-                        return "bg-red-500 hover:bg-red-600"
-                  default:
-                        return "bg-blue-500 hover:bg-blue-600"
-            }
-      }
+      const [busy, setBusy] = useState(false) // one click, one set of emails
+      const title = emailType === "shortlist" ? "Send shortlist email" : emailType === "reject" ? "Send rejection email" : "Send interview email"
 
       return (
-            <div className="fixed inset-0 z-50 flex items-center justify-center backdrop-blur-xs   p-4">
-                  <div
-                        className={`relative bg-gray-900 border-2 border-gray-700 ${getModalColor()} rounded-xl shadow-2xl w-full max-w-2xl`}
-                  >
-                        <div className="flex items-center justify-between p-6 border-b border-gray-700">
-                              <h2 className="text-xl font-bold text-foreground">
-                                    {emailType === "shortlist"
-                                          ? "Send Shortlist Email"
-                                          : emailType === "reject"
-                                                ? "Send Rejection Email"
-                                                : "Send Interview Email"}
-                              </h2>
-                              <button
-                                    onClick={onClose}
-                                    className="p-2 rounded-lg hover:bg-surface-elevated border border-gray-700 hover:bg-gray-500 transition-colors text-muted "
-                              >
-                                    <svg
-                                          className="w-5 h-5"
-                                          fill="none"
-                                          viewBox="0 0 24 24"
-                                          stroke="currentColor"
-                                    >
-                                          <path
-                                                strokeLinecap="round"
-                                                strokeLinejoin="round"
-                                                strokeWidth={2}
-                                                d="M6 18L18 6M6 6l12 12"
-                                          />
-                                    </svg>
-                              </button>
-                        </div>
-                        <div className="p-6 space-y-6">
-                              <div className="p-4 bg-surface-elevated border border-gray-700  rounded-lg">
-                                    <div className="flex items-center gap-2 text-sm text-muted mb-2">
-                                          <svg
-                                                className="w-4 h-4"
-                                                fill="none"
-                                                viewBox="0 0 24 24"
-                                                stroke="currentColor"
-                                          >
-                                                <path
-                                                      strokeLinecap="round"
-                                                      strokeLinejoin="round"
-                                                      strokeWidth={2}
-                                                      d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z"
-                                                />
-                                          </svg>
-                                          <span className="font-medium">
-                                                Recipients: {selectedCount} candidate(s)
-                                          </span>
-                                    </div>
-                                    <div className="flex items-center gap-2 text-sm text-muted">
-                                          <svg
-                                                className="w-4 h-4"
-                                                fill="none"
-                                                viewBox="0 0 24 24"
-                                                stroke="currentColor"
-                                          >
-                                                <path
-                                                      strokeLinecap="round"
-                                                      strokeLinejoin="round"
-                                                      strokeWidth={2}
-                                                      d="M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z"
-                                                />
-                                          </svg>
-                                          <span className="font-mono">BCC: hr@brightfuturesoft.com</span>
-                                    </div>
-                              </div>
-                              <div>
-                                    <label className="block text-sm font-medium text-foreground mb-2">
-                                          Subject
-                                    </label>
-                                    <input
-                                          type="text"
-                                          value={subject}
-                                          onChange={e => setSubject(e.target.value)}
-                                          className="w-full px-4 py-2.5 bg-surface-elevated border border-gray-500 border border-gray-500 rounded-lg text-foreground focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent transition-all"
-                                    />
-                              </div>
-                              <div>
-                                    <label className="block text-sm font-medium text-foreground mb-2">
-                                          Message
-                                    </label>
-                                    <textarea
-                                          value={message}
-                                          onChange={e => setMessage(e.target.value)}
-                                          rows={8}
-                                          className="w-full px-4 py-2.5 bg-surface-elevated border border-gray-500 border border-gray-500 rounded-lg text-foreground focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent transition-all resize-none font-mono text-sm"
-                                    />
-                              </div>
-                        </div>
-                        <div className="flex items-center gap-3 p-6 border-t border-gray-700">
-                              <button
-                                    onClick={onClose}
-                                    className="flex-1 px-6 py-2.5 bg-surface-elevated border border-gray-500 border border-gray-500 rounded-lg text-foreground font-medium hover:bg-surface transition-all"
-                              >
-                                    Cancel
-                              </button>
-                              <button
-                                    onClick={() => onSend(subject, message)}
-                                    className={`flex-1 px-6 py-2.5 ${getButtonColor()} bg-green-500 text-white rounded-lg font-medium transition-all`}
-                              >
-                                    Send Email
-                              </button>
-                        </div>
-                  </div>
-            </div>
+            <Modal title={title} onClose={onClose} className="al-modal">
+                  <form className="al-form" onSubmit={async e => { e.preventDefault(); setBusy(true); await onSend(subject, message); setBusy(false) }}>
+                        <p className="al-note"><Mail size={16} /> {selectedCount} candidate(s) · BCC hr@brightfuturesoft.com</p>
+                        <TextField label="Subject" required value={subject} onChange={e => setSubject(e.target.value)} />
+                        <TextField label="Message" multiline rows={8} value={message} onChange={e => setMessage(e.target.value)} />
+                        <footer>
+                              <button type="button" className="al-plain" onClick={onClose}>Cancel</button>
+                              <button type="submit" className="al-primary" disabled={busy}>{busy ? "Sending…" : "Send email"}</button>
+                        </footer>
+                  </form>
+            </Modal>
       )
 }
 
@@ -1173,527 +562,275 @@ function InterviewModal({
       onClose,
       onSchedule
 }) {
+      const [busy, setBusy] = useState(false)
+      const set = key => value => setInterviewData(prev => ({ ...prev, [key]: value }))
+
       return (
-            <div className="fixed inset-0 z-50 flex items-center justify-center bg-gray-900   p-4">
-                  <div className="relative bg-surface border-2 border-info-border border-gray-500 rounded-xl shadow-2xl w-full max-w-2xl">
-                        <div className="flex items-center justify-between p-6 ">
-                              <h2 className="text-xl font-bold text-foreground border-b">
-                                    Schedule Interview
-                              </h2>
-                              <button
-                                    onClick={onClose}
-                                    className="p-2 rounded-lg hover:bg-surface-elevated transition-colors text-muted hover:text-foreground"
-                              >
-                                    <svg
-                                          className="w-5 h-5"
-                                          fill="none"
-                                          viewBox="0 0 24 24"
-                                          stroke="currentColor"
-                                    >
-                                          <path
-                                                strokeLinecap="round"
-                                                strokeLinejoin="round"
-                                                strokeWidth={2}
-                                                d="M6 18L18 6M6 6l12 12"
-                                          />
-                                    </svg>
+            <Modal title="Schedule interview" onClose={onClose} className="al-modal">
+                  <form className="al-form" onSubmit={async e => { e.preventDefault(); setBusy(true); await onSchedule(); setBusy(false) }}>
+                        <p className="al-note"><Mail size={16} /> {selectedCount} candidate(s) will get an invitation</p>
+                        <div className="al-two">
+                              <DateField label="Interview date" value={interviewData.date} onChange={set("date")} />
+                              <TimeField label="Interview time" value={interviewData.time} onChange={set("time")} />
+                        </div>
+                        <TextField label="Meeting link (Google Meet, Zoom, Teams)" type="url" value={interviewData.meetLink} onChange={e => set("meetLink")(e.target.value)} />
+                        <footer>
+                              <button type="button" className="al-plain" onClick={onClose}>Cancel</button>
+                              <button type="submit" className="al-primary" disabled={busy}>{busy ? "Sending…" : "Schedule"}</button>
+                        </footer>
+                  </form>
+            </Modal>
+      )
+}
+
+const DETAIL_STATUS = { shortlisted: "Shortlisted", rejected: "Rejected", interview: "Interview" }
+
+function ApplicationDetailsModal({ application, onClose, onStatusChange, onViewResume }) {
+      const { full_name, email_address, phone_number, experience_in_years, salary_expectation, why, resume, status } = application
+      const state = DETAIL_STATUS[status] ? status : "pending"
+      const shortlisted = status === "shortlisted"
+      const salary = Number(salary_expectation)
+      useEffect(() => {
+            const onKey = (e) => e.key === "Escape" && onClose()
+            window.addEventListener("keydown", onKey)
+            return () => window.removeEventListener("keydown", onKey)
+      }, [onClose])
+
+      return (
+            <div className="dm-overlay ad-overlay" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
+                  <div className="dm-panel ad" role="dialog" aria-modal="true" aria-labelledby="ad-name">
+                        <header className="ad-head">
+                              <span className="ad-avatar" aria-hidden="true">{String(full_name || "?").trim().split(/\s+/).slice(0, 2).map((w) => w[0]).join("").toUpperCase()}</span>
+                              <div className="ad-id">
+                                    <h2 id="ad-name">{full_name}</h2>
+                                    <p>Job application</p>
+                                    <span className={`ad-status ad-${state}`}>{DETAIL_STATUS[status] || "Pending"}</span>
+                              </div>
+                              <button type="button" className="ad-close" onClick={onClose} aria-label="Close"><X size={20} /></button>
+                        </header>
+
+                        <div className="ad-body">
+                              <div className="ad-facts">
+                                    <div><Briefcase size={18} aria-hidden="true" /><span>Experience</span><strong>{experience_in_years ? `${experience_in_years} years` : "Not given"}</strong></div>
+                                    <div><Wallet size={18} aria-hidden="true" /><span>Expected salary</span><strong>{salary_expectation ? `${Number.isFinite(salary) ? salary.toLocaleString("en-IN") : salary_expectation} BDT` : "Not given"}</strong></div>
+                              </div>
+
+                              <ul className="ad-contact">
+                                    <li>
+                                          <Mail size={18} aria-hidden="true" />
+                                          <div><span>Email</span><a href={`mailto:${email_address}`}>{email_address}</a></div>
+                                          <CopyButton value={email_address} label="Copy email" />
+                                    </li>
+                                    <li>
+                                          <Phone size={18} aria-hidden="true" />
+                                          <div><span>Phone</span><a href={`tel:${phone_number}`}>{phone_number}</a></div>
+                                          <CopyButton value={phone_number} label="Copy phone number" />
+                                    </li>
+                              </ul>
+
+                              {why && (
+                                    <section className="ad-why">
+                                          <h3>Why this applicant applied</h3>
+                                          {/* Written by the public: always shown as plain text, never as HTML. */}
+                                          <p>{why}</p>
+                                    </section>
+                              )}
+                        </div>
+
+                        <footer className="ad-foot">
+                              <button type="button" className="ad-btn ad-plain" onClick={onViewResume} disabled={!resume}><FileText size={17} /> View resume</button>
+                              <span className="ad-gap" />
+                              <button type="button" className="ad-btn ad-danger" onClick={() => onStatusChange("rejected")} disabled={status === "rejected"}>Reject</button>
+                              <button type="button" className={`ad-btn ${shortlisted ? "ad-plain" : "ad-primary"}`} onClick={() => onStatusChange(shortlisted ? "pending" : "shortlisted")}>
+                                    <Star size={17} /> {shortlisted ? "Remove shortlist" : "Shortlist"}
                               </button>
-                        </div>
-                        <div className="p-6 space-y-6">
-                              <div className="p-4 bg-surface-elevated border border-gray-500 border border-gray-500 rounded-lg">
-                                    <div className="flex items-center gap-2 text-sm text-muted">
-                                          <svg
-                                                className="w-4 h-4"
-                                                fill="none"
-                                                viewBox="0 0 24 24"
-                                                stroke="currentColor"
-                                          >
-                                                <path
-                                                      strokeLinecap="round"
-                                                      strokeLinejoin="round"
-                                                      strokeWidth={2}
-                                                      d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z"
-                                                />
-                                          </svg>
-                                          <span className="font-medium">
-                                                Candidates: {selectedCount} will receive interview invitation
-                                          </span>
+                        </footer>
+                  </div>
+            </div>
+      )
+}
+
+function CopyButton({ value, label }) {
+      const [done, setDone] = useState(false)
+      const copy = () => navigator.clipboard.writeText(String(value)).then(() => { setDone(true); setTimeout(() => setDone(false), 1500) })
+      return <button type="button" className="ad-copy" onClick={copy} aria-label={done ? "Copied" : label} title={done ? "Copied" : label}>{done ? <Check size={16} /> : <Copy size={16} />}</button>
+}
+
+// Reads the first bytes, because the server labels every document as PDF.
+const fileKind = (bytes) => {
+      const head = String.fromCharCode(...bytes)
+      if (head.startsWith("%PDF")) return { kind: "pdf", type: "application/pdf", ext: "pdf" }
+      if (head.startsWith("\x89PNG")) return { kind: "image", type: "image/png", ext: "png" }
+      if (head.startsWith("\xff\xd8")) return { kind: "image", type: "image/jpeg", ext: "jpg" }
+      if (head.startsWith("PK")) return { kind: "word", type: "application/vnd.openxmlformats-officedocument.wordprocessingml.document", ext: "docx" }
+      return { kind: "word", type: "application/msword", ext: "doc" }
+}
+
+function ResumeModal({ resume, name, onClose }) {
+      const [file, setFile] = useState(null) // null while loading
+      // The API forbids framing its pages, so the file is downloaded and shown from memory.
+      const source = resume.replace(/^https:\/\/sever\.brightfuturesoft\.com\/api\/v\d\/image\//, `${base_url.replace(/v1\/?$/, "v2")}/image/`)
+      const link = /^https?:\/\//i.test(resume) ? resume : undefined
+
+      useEffect(() => {
+            let url = ""
+            const stop = new AbortController()
+            fetch(source, { signal: stop.signal })
+                  .then((res) => (res.ok ? res.blob() : Promise.reject(new Error("Not found"))))
+                  .then(async (blob) => {
+                        const info = fileKind(new Uint8Array(await blob.slice(0, 4).arrayBuffer()))
+                        if (stop.signal.aborted) return
+                        url = URL.createObjectURL(new Blob([blob], { type: info.type }))
+                        setFile({ ...info, url, size: blob.size })
+                  })
+                  .catch(() => !stop.signal.aborted && setFile({ kind: "error" }))
+            return () => { stop.abort(); if (url) URL.revokeObjectURL(url) }
+      }, [source])
+
+      useEffect(() => {
+            // Capture phase, so Escape closes the preview and leaves the popup below it open.
+            const onKey = (e) => { if (e.key === "Escape") { e.stopPropagation(); onClose() } }
+            window.addEventListener("keydown", onKey, true)
+            return () => window.removeEventListener("keydown", onKey, true)
+      }, [onClose])
+
+      const fileName = `Resume - ${name || "applicant"}.${file?.ext || "pdf"}`
+      const showPdf = file?.kind === "pdf"
+      const blocked = file && !showPdf && file.kind !== "image"
+
+      return (
+            <div className="dm-overlay rv-overlay" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
+                  <div className="dm-panel ad rv" role="dialog" aria-modal="true" aria-labelledby="rv-title">
+                        <header className="rv-head">
+                              <span className="rv-icon" aria-hidden="true"><FileText size={20} /></span>
+                              <div className="ad-id">
+                                    <h2 id="rv-title">{name || "Resume"}</h2>
+                                    <p>Resume{file?.size ? ` · ${file.ext.toUpperCase()} · ${file.size > 1048576 ? `${(file.size / 1048576).toFixed(1)} MB` : `${Math.ceil(file.size / 1024)} KB`}` : ""}</p>
+                              </div>
+                              <CopyButton value={resume} label="Copy resume link" />
+                              {link && <a className="ad-copy" href={link} target="_blank" rel="noreferrer" aria-label="Open in new tab" title="Open in new tab"><ExternalLink size={17} /></a>}
+                              {file?.url && !isNativeApp && <a className="ad-btn ad-primary rv-download" href={file.url} download={fileName}><Download size={17} /> <span>Download</span></a>}
+                              <button type="button" className="ad-close" onClick={onClose} aria-label="Close"><X size={20} /></button>
+                        </header>
+
+                        <div className="rv-stage">
+                              {!file && <div className="rv-state" role="status"><Loader2 size={28} className="animate-spin" /><p>Opening resume…</p></div>}
+                              {showPdf && <PdfPages url={file.url} title={fileName} />}
+                              {file?.kind === "image" && <img src={file.url} alt={fileName} />}
+                              {blocked && (
+                                    <div className="rv-state">
+                                          <FileText size={44} />
+                                          <strong>{file.kind === "error" ? "The resume could not be loaded" : "No preview for this file here"}</strong>
+                                          <p>{file.kind === "error" ? "Open it in a new tab instead." : "Download or open it to read it."}</p>
+                                          {link && <a className="ad-btn ad-primary" href={link} target="_blank" rel="noreferrer"><ExternalLink size={17} /> Open resume</a>}
                                     </div>
-                              </div>
-                              <div>
-                                    <label className="block text-sm font-medium text-foreground mb-2">
-                                          Interview Date
-                                    </label>
-                                    <input
-                                          type="date"
-                                          value={interviewData.date}
-                                          onChange={e =>
-                                                setInterviewData({ ...interviewData, date: e.target.value })
-                                          }
-                                          className="w-full px-4 py-2.5 bg-surface-elevated border border-gray-500 border border-gray-500 rounded-lg text-foreground focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent transition-all"
-                                    />
-                              </div>
-                              <div>
-                                    <label className="block text-sm font-medium text-foreground mb-2">
-                                          Interview Time
-                                    </label>
-                                    <input
-                                          type="time"
-                                          value={interviewData.time}
-                                          onChange={e =>
-                                                setInterviewData({ ...interviewData, time: e.target.value })
-                                          }
-                                          className="w-full px-4 py-2.5 bg-surface-elevated border border-gray-500 border border-gray-500 rounded-lg text-foreground focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent transition-all"
-                                    />
-                              </div>
-                              <div>
-                                    <label className="block text-sm font-medium text-foreground mb-2">
-                                          Meeting Link
-                                    </label>
-                                    <input
-                                          type="url"
-                                          value={interviewData.meetLink}
-                                          onChange={e =>
-                                                setInterviewData({ ...interviewData, meetLink: e.target.value })
-                                          }
-                                          placeholder="https://meet.google.com/xxx-xxxx-xxx"
-                                          className="w-full px-4 py-2.5 bg-surface-elevated border border-gray-500 border border-gray-500 rounded-lg text-foreground placeholder:text-subtle focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent transition-all font-mono text-sm"
-                                    />
-                                    <p className="mt-2 text-xs text-muted">
-                                          Enter the video conference link (Google Meet, Zoom, Teams, etc.)
-                                    </p>
-                              </div>
-                        </div>
-                        <div className="flex items-center gap-3 p-6 border-t">
-                              <button
-                                    onClick={onClose}
-                                    className="flex-1 px-6 py-2.5 bg-surface-elevated border border-gray-500 border border-gray-500 rounded-lg text-foreground font-medium hover:bg-surface transition-all"
-                              >
-                                    Cancel
-                              </button>
-                              <button
-                                    onClick={onSchedule}
-                                    className="flex-1 px-6 py-2.5 bg-info hover:bg-info/90 text-white rounded-lg font-medium transition-all"
-                              >
-                                    Schedule Interview
-                              </button>
+                              )}
                         </div>
                   </div>
             </div>
       )
 }
 
-function DeleteModal({ onClose, onConfirm }) {
-      return (
-            <div className="fixed inset-0 z-50 flex items-center justify-center backdrop-blur-xs   p-4">
-                  <div className="relative bg-surface border-2 border-danger-border bg-gray-900 border-gray-500 rounded-xl shadow-2xl w-full max-w-md">
-                        <div className="p-6">
-                              <div className="flex items-center justify-center w-12 h-12 rounded-full bg-danger-bg border border-gray-500 border-danger-border border-gray-500 mb-4 mx-auto">
-                                    <svg
-                                          className="w-6 h-6 text-danger"
-                                          fill="none"
-                                          viewBox="0 0 24 24"
-                                          stroke="currentColor"
-                                    >
-                                          <path
-                                                strokeLinecap="round"
-                                                strokeLinejoin="round"
-                                                strokeWidth={2}
-                                                d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"
-                                          />
-                                    </svg>
-                              </div>
-                              <h2 className="text-xl font-bold text-foreground text-center mb-2">
-                                    Delete Application
-                              </h2>
-                              <p className="text-sm text-muted text-center mb-6">
-                                    Are you sure you want to delete this application? This action cannot
-                                    be undone.
-                              </p>
-                              <div className="flex items-center gap-3">
-                                    <button
-                                          onClick={onClose}
-                                          className="flex-1 px-6 py-2.5 bg-surface-elevated border border-gray-500 border border-gray-500 rounded-lg text-foreground font-medium hover:bg-surface transition-all"
-                                    >
-                                          Cancel
-                                    </button>
-                                    <button
-                                          onClick={onConfirm}
-                                          className="flex-1 px-6 py-2.5 bg-red-500 hover:bg-red-500/90 text-white rounded-lg font-medium transition-all"
-                                    >
-                                          Delete
-                                    </button>
-                              </div>
-                        </div>
-                  </div>
-            </div>
-      )
+// HTML email template: one minimal layout (white card, thin brand line, system font) shared by every message.
+// Inline styles and tables only, because mail apps ignore most CSS. Candidate-supplied text is escaped.
+const esc = (v) => String(v ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]))
+const safeUrl = (v) => (/^https?:\/\/\S+$/i.test(String(v || "").trim()) ? String(v).trim() : "")
+
+const COMPANY = {
+      name: "Bright Future Soft",
+      site: "https://brightfuturesoft.com",
+      logo: "https://brightfuturesoft.com/src/Assctes/logo.png", // full wordmark, served from /public
+      social: [["Facebook", "https://www.facebook.com/brightfuturesoft/"], ["LinkedIn", "https://www.linkedin.com/company/brightfuturesoft/"], ["X", "https://x.com/brightfuturebd"], ["WhatsApp", "https://wa.link/97394f"]],
+      email: "hr@brightfuturesoft.com",
+      phone: "+880 1805-040802",
+      phoneHref: "+8801805040802",
+      address: "Dhaka, Bangladesh",
+}
+const BRAND = "#0A65B4"
+const FONT = "-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif"
+
+function emailLayout({ title, intro, body, preheader }) {
+      return `
+<div style="display:none;max-height:0;overflow:hidden;opacity:0;font-size:1px;line-height:1px;color:#f4f6f9;">${esc(preheader || title)}</div>
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#f4f6f9;padding:24px 12px;">
+  <tr><td align="center">
+    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:580px;background:#ffffff;border:1px solid #e5e9f0;border-radius:8px;font-family:${FONT};color:#1f2937;">
+      <tr><td style="height:3px;background:${BRAND};border-radius:8px 8px 0 0;font-size:0;line-height:0;">&nbsp;</td></tr>
+      <tr><td style="padding:22px 32px;border-bottom:1px solid #eef1f5;">
+        <table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr>
+          <td align="left"><a href="${COMPANY.site}" style="text-decoration:none;"><img src="${COMPANY.logo}" width="150" alt="${COMPANY.name}" style="display:block;border:0;height:auto;max-width:150px;"></a></td>
+          <td align="right" style="font-size:12px;color:#6b7280;letter-spacing:.06em;text-transform:uppercase;">Careers &amp; HR</td>
+        </tr></table>
+      </td></tr>
+      <tr><td style="padding:28px 32px 4px;">
+        <h1 style="margin:0;font-size:21px;line-height:1.3;font-weight:600;color:#111827;">${title}</h1>
+      </td></tr>
+      <tr><td style="padding:10px 32px 0;font-size:15px;line-height:1.65;color:#374151;">${intro}${body}</td></tr>
+      <tr><td style="padding:6px 32px 28px;font-size:15px;line-height:1.6;color:#374151;">
+        Best regards,<br><span style="font-weight:600;color:#111827;">HR Team, ${COMPANY.name}</span>
+      </td></tr>
+      <tr><td style="background:#0F2236;border-radius:0 0 8px 8px;padding:26px 32px;font-size:13px;line-height:1.7;color:#b8c4d3;">
+        <div style="font-size:14px;font-weight:600;color:#ffffff;letter-spacing:.01em;">Envisioning the <span style="color:#5FB0F5;">FUTURE</span>, Building the <span style="color:#5FB0F5;">SOFTWARE</span>.</div>
+        <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin-top:18px;"><tr>
+          <td valign="top" width="50%" style="padding-right:12px;font-size:13px;line-height:1.7;color:#b8c4d3;">
+            <div style="font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:#7f91a8;margin-bottom:4px;">Contact</div>
+            <a href="mailto:${COMPANY.email}" style="color:#ffffff;text-decoration:none;">${COMPANY.email}</a><br>
+            <a href="tel:${COMPANY.phoneHref}" style="color:#ffffff;text-decoration:none;">${COMPANY.phone}</a><br>
+            <a href="${COMPANY.site}" style="color:#ffffff;text-decoration:none;">brightfuturesoft.com</a>
+          </td>
+          <td valign="top" width="50%" style="font-size:13px;line-height:1.7;color:#b8c4d3;">
+            <div style="font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:#7f91a8;margin-bottom:4px;">Office</div>
+            <span style="color:#ffffff;">${COMPANY.name}</span><br>${COMPANY.address}
+          </td>
+        </tr></table>
+        <div style="margin-top:16px;padding-top:14px;border-top:1px solid #243a52;">
+          ${COMPANY.social.map(([n, u]) => `<a href="${u}" style="color:#5FB0F5;text-decoration:none;margin-right:14px;">${n}</a>`).join("")}
+        </div>
+        <div style="margin-top:12px;font-size:11px;color:#7f91a8;">You are receiving this email because you applied for a position at ${COMPANY.name}. Just reply to this email if you have a question.<br>&copy; ${new Date().getFullYear()} ${COMPANY.name}. All rights reserved.</div>
+      </td></tr>
+    </table>
+  </td></tr>
+</table>`
 }
 
-function ApplicationDetailsModal({
-      application,
-      onClose,
-      onStatusChange,
-      onViewResume
-}) {
-      return (
-            <div className="fixed inset-0 z-50 overflow-y-auto bg-gray-900/95  backdrop-blur-xs ">
-                  <div className="flex items-center justify-center min-h-screen p-4">
-                        <div className="relative bg-surface  border border-gray-500 rounded-xl shadow-2xl w-full max-w-4xl">
-                              <div className="flex items-center justify-between p-6 border-b ">
-                                    <div>
-                                          <h2 className="text-2xl font-bold text-foreground">
-                                                Application Details
-                                          </h2>
-                                          <p className="text-sm text-muted mt-1">
-                                                Complete candidate information
-                                          </p>
-                                    </div>
-                                    <button
-                                          onClick={onClose}
-                                          className="p-2 rounded-lg hover:bg-surface-elevated transition-colors text-muted hover:text-foreground"
-                                    >
-                                          <svg
-                                                className="w-6 h-6"
-                                                fill="none"
-                                                viewBox="0 0 24 24"
-                                                stroke="currentColor"
-                                          >
-                                                <path
-                                                      strokeLinecap="round"
-                                                      strokeLinejoin="round"
-                                                      strokeWidth={2}
-                                                      d="M6 18L18 6M6 6l12 12"
-                                                />
-                                          </svg>
-                                    </button>
-                              </div>
-                              <div className="p-6 overflow-y-auto max-h-[70vh]">
-                                    <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                                          {/* Personal Information */}
-                                          <div className="space-y-4">
-                                                <h3 className="text-sm font-medium text-muted uppercase tracking-wider mb-4">
-                                                      Personal Information
-                                                </h3>
-                                                <InfoItem
-                                                      icon={
-                                                            <svg
-                                                                  className="w-5 h-5"
-                                                                  viewBox="0 0 20 20"
-                                                                  fill="currentColor"
-                                                            >
-                                                                  <path
-                                                                        fillRule="evenodd"
-                                                                        d="M10 9a3 3 0 100-6 3 3 0 000 6zm-7 9a7 7 0 1114 0H3z"
-                                                                        clipRule="evenodd"
-                                                                  />
-                                                            </svg>
-                                                      }
-                                                      label="Full Name"
-                                                      value={application.full_name}
-                                                      color="text-success"
-                                                />
-                                                <InfoItem
-                                                      icon={
-                                                            <svg
-                                                                  className="w-5 h-5"
-                                                                  viewBox="0 0 20 20"
-                                                                  fill="currentColor"
-                                                            >
-                                                                  <path d="M2.003 5.884L10 9.882l7.997-3.998A2 2 0 0016 4H4a2 2 0 00-1.997 1.884z" />
-                                                                  <path d="M18 8.118l-8 4-8-4V14a2 2 0 002 2h12a2 2 0 002-2V8.118z" />
-                                                            </svg>
-                                                      }
-                                                      label="Email Address"
-                                                      value={application.email_address}
-                                                      color="text-info"
-                                                      mono
-                                                />
-                                                <InfoItem
-                                                      icon={
-                                                            <svg
-                                                                  className="w-5 h-5"
-                                                                  viewBox="0 0 20 20"
-                                                                  fill="currentColor"
-                                                            >
-                                                                  <path d="M2 3a1 1 0 011-1h2.153a1 1 0 01.986.836l.74 4.435a1 1 0 01-.54 1.06l-1.548.773a11.037 11.037 0 006.105 6.105l.774-1.548a1 1 0 011.059-.54l4.435.74a1 1 0 01.836.986V17a1 1 0 01-1 1h-2C7.82 18 2 12.18 2 5V3z" />
-                                                            </svg>
-                                                      }
-                                                      label="Phone Number"
-                                                      value={application.phone_number}
-                                                      color="text-warning"
-                                                      mono
-                                                />
-                                          </div>
-                                          {/* Professional Information */}
-                                          <div className="space-y-4">
-                                                <h3 className="text-sm font-medium text-muted uppercase tracking-wider mb-4">
-                                                      Professional Information
-                                                </h3>
-                                                <InfoItem
-                                                      icon={
-                                                            <svg
-                                                                  className="w-5 h-5"
-                                                                  viewBox="0 0 20 20"
-                                                                  fill="currentColor"
-                                                            >
-                                                                  <path
-                                                                        fillRule="evenodd"
-                                                                        d="M6 6V5a3 3 0 013-3h2a3 3 0 013 3v1h2a2 2 0 012 2v3.57A22.952 22.952 0 0110 13a22.95 22.95 0 01-8-1.43V8a2 2 0 012-2h2zm2-1a1 1 0 011-1h2a1 1 0 011 1v1H8V5zm1 5a1 1 0 011-1h.01a1 1 0 110 2H10a1 1 0 01-1-1z"
-                                                                        clipRule="evenodd"
-                                                                  />
-                                                                  <path d="M2 13.692V16a2 2 0 002 2h12a2 2 0 002-2v-2.308A24.974 24.974 0 0110 15c-2.796 0-5.487-.46-8-1.308z" />
-                                                            </svg>
-                                                      }
-                                                      label="Experience"
-                                                      value={`${application.experience_in_years} Years`}
-                                                      color="text-primary"
-                                                />
-                                                <InfoItem
-                                                      icon={
-                                                            <svg
-                                                                  className="w-5 h-5"
-                                                                  viewBox="0 0 20 20"
-                                                                  fill="currentColor"
-                                                            >
-                                                                  <path
-                                                                        fillRule="evenodd"
-                                                                        d="M4 4a2 2 0 00-2 2v4a2 2 0 002 2V6h10a2 2 0 00-2-2H4zm2 6a2 2 0 012-2h8a2 2 0 012 2v4a2 2 0 01-2 2H8a2 2 0 01-2-2v-4zm6 4a2 2 0 100-4 2 2 0 000 4z"
-                                                                        clipRule="evenodd"
-                                                                  />
-                                                            </svg>
-                                                      }
-                                                      label="Salary Expectation"
-                                                      value={`${application.salary_expectation} BDT`}
-                                                      color="text-success"
-                                                />
-                                                <div className="flex items-start gap-3">
-                                                      <div className="flex-shrink-0 w-10 h-10 bg-surface-elevated border border-gray-500 border border-gray-500 rounded-lg flex items-center justify-center text-danger">
-                                                            <svg
-                                                                  className="w-5 h-5"
-                                                                  viewBox="0 0 20 20"
-                                                                  fill="currentColor"
-                                                            >
-                                                                  <path
-                                                                        fillRule="evenodd"
-                                                                        d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-8-3a1 1 0 00-.867.5 1 1 0 11-1.731-1A3 3 0 0113 8a3.001 3.001 0 01-2 2.83V11a1 1 0 11-2 0v-1a1 1 0 011-1 1 1 0 100-2zm0 8a1 1 0 100-2 1 1 0 000 2z"
-                                                                        clipRule="evenodd"
-                                                                  />
-                                                            </svg>
-                                                      </div>
-                                                      <div className="flex-1">
-                                                            <p className="text-sm font-medium text-muted mb-1">
-                                                                  Status
-                                                            </p>
-                                                            <StatusBadge status={application.status} />
-                                                      </div>
-                                                </div>
-                                          </div>
-                                    </div>
-                                    {/* Why Apply Section */}
-                                    {application.why && (
-                                          <div className="mt-6">
-                                                <h3 className="text-sm font-medium text-muted uppercase tracking-wider mb-3">
-                                                      Why Apply
-                                                </h3>
-                                                <div className="bg-surface-elevated border border-gray-500 border border-gray-500 rounded-lg p-4">
-                                                      <p className="text-foreground leading-relaxed text-sm">
-                                                            <span dangerouslySetInnerHTML={{ __html: application.why }} />
-                                                      </p>
-                                                </div>
-                                          </div>
-                                    )}
-                              </div>
-                              <div className="flex flex-col sm:flex-row gap-3 p-6 border-t ">
-                                    <button
-                                          onClick={onClose}
-                                          className="flex-1 px-6 py-2.5 bg-surface-elevated border border-gray-500 border border-gray-500 rounded-lg text-foreground font-medium hover:bg-surface transition-all"
-                                    >
-                                          Close
-                                    </button>
-                                    <button
-                                          onClick={() =>
-                                                onStatusChange(
-                                                      application.status === "shortlisted"
-                                                            ? "pending"
-                                                            : "shortlisted"
-                                                )
-                                          }
-                                          className={`flex-1 px-6 py-2.5 rounded-lg font-medium transition-all ${application.status === "shortlisted"
-                                                ? "bg-yellow-500 hover:bg-yellow-500/90 text-white"
-                                                : "bg-green-500 hover:bg-green-500/90 text-white"
-                                                }`}
-                                    >
-                                          {application.status === "shortlisted"
-                                                ? "Remove Shortlist"
-                                                : "Add to Shortlist"}
-                                    </button>
-                                    <button
-                                          onClick={() => onStatusChange("rejected")}
-                                          className="flex-1 px-6 py-2.5 bg-red-500 hover:bg-red-500/90 text-white rounded-lg font-medium transition-all"
-                                    >
-                                          Rejected
-                                    </button>
-
-                                    <button
-                                          onClick={onViewResume}
-                                          className="flex-1 px-6 py-2.5 bg-blue-500 hover:bg-blue-500/90 text-white rounded-lg font-medium transition-all"
-                                    >
-                                          View Resume
-                                    </button>
-                              </div>
-                        </div>
-                  </div>
-            </div>
-      )
-}
-
-function InfoItem({ icon, label, value, color, mono }) {
-      return (
-            <div className="flex items-start gap-3">
-                  <div
-                        className={`flex-shrink-0 w-10 h-10 bg-surface-elevated border border-gray-500 rounded-lg flex items-center justify-center ${color}`}
-                  >
-                        {icon}
-                  </div>
-                  <div className="flex-1">
-                        <p className="text-sm font-medium text-muted mb-1">{label}</p>
-                        <p className={`text-foreground ${mono ? "font-mono text-sm" : ""}`}>
-                              {value}
-                        </p>
-                  </div>
-            </div>
-      )
-}
-
-function ResumeModal({ resume, onClose, copied, onCopy }) {
-      return (
-            <div className="fixed inset-0 z-50 overflow-y-auto backdrop-blur-xs ">
-                  <div className="flex min-h-full items-center justify-center p-4" >
-                        <div className="relative w-full max-w-5xl bg-surface border border-gray-500 rounded-xl shadow-2xl bg-gray-900">
-                              <div className="flex items-center justify-between p-4 border-b ">
-                                    <h2 className="text-lg  font-semibold text-foreground">
-                                          Resume Preview
-                                    </h2>
-                                    <p className="text-xs px-2 text-muted font-mono break-all flex-1">
-                                          {resume}
-                                    </p>
-                                    <button
-                                          onClick={onCopy}
-                                          className={`p-2 rounded-lg transition-all ${copied
-                                                ? "bg-success-bg text-success"
-                                                : "bg-surface border border-gray-500 text-muted hover:text-foreground"
-                                                }`}
-                                          title={copied ? "Copied!" : "Copy to clipboard"}
-                                    >
-                                          {copied ? (
-                                                <svg
-                                                      xmlns="http://www.w3.org/2000/svg"
-                                                      width="16"
-                                                      height="16"
-                                                      viewBox="0 0 24 24"
-                                                      fill="none"
-                                                      stroke="currentColor"
-                                                      strokeWidth="2"
-                                                      strokeLinecap="round"
-                                                      strokeLinejoin="round"
-                                                >
-                                                      <rect width="8" height="4" x="8" y="2" rx="1" ry="1" />
-                                                      <path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2" />
-                                                      <path d="m9 14 2 2 4-4" />
-                                                </svg>
-                                          ) : (
-                                                <svg
-                                                      xmlns="http://www.w3.org/2000/svg"
-                                                      width="16"
-                                                      height="16"
-                                                      viewBox="0 0 24 24"
-                                                      fill="none"
-                                                      stroke="currentColor"
-                                                      strokeWidth="2"
-                                                      strokeLinecap="round"
-                                                      strokeLinejoin="round"
-                                                >
-                                                      <rect width="14" height="14" x="8" y="8" rx="2" ry="2" />
-                                                      <path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2" />
-                                                </svg>
-                                          )}
-                                    </button>
-                                    <button
-                                          onClick={onClose}
-                                          className="p-2 rounded-lg hover:bg-surface-elevated transition-colors text-muted hover:text-foreground"
-                                    >
-                                          <svg
-                                                className="w-5 h-5"
-                                                fill="none"
-                                                viewBox="0 0 24 24"
-                                                stroke="currentColor"
-                                          >
-                                                <path
-                                                      strokeLinecap="round"
-                                                      strokeLinejoin="round"
-                                                      strokeWidth={2}
-                                                      d="M6 18L18 6M6 6l12 12"
-                                                />
-                                          </svg>
-                                    </button>
-                              </div>
-
-                              <div className="p-4">
-                                    <iframe
-                                          src={resume}
-                                          width="100%"
-                                          height="700"
-                                          title="Resume"
-                                          className="border-none rounded-lg bg-white"
-                                    />
-                              </div>
-                        </div>
-                  </div>
-            </div>
-      )
-}
-
-// HTML Email Template generator
-function getEmailTemplate({ type, candidateName, interviewData }) {
+function getEmailTemplate({ type, candidateName, jobTitle, interviewData }) {
+      const name = esc(candidateName)
+      const role = jobTitle ? esc(jobTitle) : ""
+      const p = (t) => `<p style="margin:0 0 14px;">${t}</p>`
+      // Small boxed list: a label row for each fact, so the message can be scanned quickly.
+      const facts = (rows) => `<table role="presentation" cellpadding="0" cellspacing="0" width="100%" style="margin:4px 0 18px;border:1px solid #eef1f5;border-radius:6px;">${rows.filter(Boolean).map((r, i, a) => `<tr><td style="padding:9px 14px;color:#6b7280;white-space:nowrap;width:1%;${i < a.length - 1 ? "border-bottom:1px solid #eef1f5;" : ""}">${r[0]}</td><td style="padding:9px 14px;color:#111827;font-weight:500;${i < a.length - 1 ? "border-bottom:1px solid #eef1f5;" : ""}">${r[1]}</td></tr>`).join("")}</table>`
+      const steps = (items) => `<div style="font-weight:600;color:#111827;margin:0 0 6px;">What happens next</div><ol style="margin:0 0 16px;padding-left:20px;">${items.map((t) => `<li style="margin:0 0 5px;">${t}</li>`).join("")}</ol>`
+      const forRole = role ? ` for the <b>${role}</b> position` : ""
       switch (type) {
             case "shortlist":
-                  return `
-      <div style="font-family:sans-serif; color:#222; background:#f7fff9; border-radius:10px; padding:32px; border:1px solid #b8f5d1;">
-        <h2 style="color:#117a2e;">Congratulations, ${candidateName}!</h2>
-        <p>We're happy to inform you that you have been <b>shortlisted</b> for the next round.</p>
-        <p>We'll contact you soon with further steps.</p>
-        <p style="margin-top:24px">Best regards,<br><b>Bright Future Soft HR Team</b></p>
-        <div style="margin-top:32px; font-size:12px; color:#aaa;">This is an automated notification from Bright Future Soft</div>
-      </div>
-      `
+                  return emailLayout({
+                        title: "You have been shortlisted",
+                        preheader: `Good news about your application${role ? ` for ${jobTitle}` : ""}.`,
+                        intro: p(`Dear ${name},`) + p(`Thank you for applying${forRole} at ${COMPANY.name}. We reviewed your application and are pleased to tell you that you have been <b>shortlisted</b> for the next stage of our hiring process.`),
+                        body: facts([role && ["Position", role], ["Status", `<span style="color:#15803d;">Shortlisted</span>`]])
+                              + steps(["Our HR team will contact you shortly by email or phone to arrange the next round.", "Please keep your phone and this email address available.", "No action is needed from you right now."]),
+                  })
             case "reject":
-                  return `
-      <div style="font-family:sans-serif; color:#222; background:#fff5f5; border-radius:10px; padding:32px; border:1px solid #f5b8b8;">
-        <h2 style="color:#c0392b;">Application Update</h2>
-        <p>Dear ${candidateName},</p>
-        <p>Thank you for your interest in working with us, but we will not be moving forward with your application at this time.</p>
-        <p>We wish you the best in your job search.</p>
-        <p style="margin-top:24px">Best regards,<br><b>Bright Future Soft HR Team</b></p>
-        <div style="margin-top:32px; font-size:12px; color:#aaa;">This is an automated notification from Bright Future Soft</div>
-      </div>
-      `
-            case "interview":
-                  return `
-      <div style="font-family:sans-serif; color:#222; background:#f5faff; border-radius:10px; padding:32px; border:1px solid #b8e0f5;">
-        <h2 style="color:#2166c8;">Interview Invitation</h2>
-        <p>Dear ${candidateName},</p>
-        <p>We are pleased to invite you for an interview.</p>
-        <ul style="line-height:1.7;">
-          <li><b>Date:</b> ${interviewData?.date || ""}</li>
-          <li><b>Time:</b> ${interviewData?.time || ""}</li>
-          <li><b>Meeting Link:</b> <a href="${interviewData?.meetLink ||
-                        "#"}">${interviewData?.meetLink || ""}</a></li>
-        </ul>
-        <p style="margin-top:24px">Best regards,<br><b>Bright Future Soft HR Team</b></p>
-        <div style="margin-top:32px; font-size:12px; color:#aaa;">This is an automated notification from Bright Future Soft</div>
-      </div>
-      `
+                  return emailLayout({
+                        title: "Update on your application",
+                        preheader: `An update on your application${role ? ` for ${jobTitle}` : ""}.`,
+                        intro: p(`Dear ${name},`) + p(`Thank you for applying${forRole} at ${COMPANY.name} and for the time you put into your application.`) + p("After careful review, we have decided not to move forward with your application at this time. This reflects the needs of this specific role and is not a judgement of your skills or experience."),
+                        body: facts([role && ["Position", role], ["Status", "Not selected for this role"]])
+                              + p(`We may keep your details on file and get in touch if a suitable role opens up. You are welcome to apply again at any time. Current openings are listed at <a href="${COMPANY.site}/careers" style="color:${BRAND};text-decoration:none;">brightfuturesoft.com/careers</a>.`)
+                              + p("We wish you every success in your job search."),
+                  })
+            case "interview": {
+                  const link = safeUrl(interviewData?.meetLink)
+                  const button = link ? `<p style="margin:0 0 18px;"><a href="${esc(link)}" style="display:inline-block;background:${BRAND};color:#ffffff;text-decoration:none;font-weight:600;font-size:14px;padding:11px 22px;border-radius:6px;">Join the interview</a></p>` : ""
+                  return emailLayout({
+                        title: "Interview invitation",
+                        preheader: `Your interview${role ? ` for ${jobTitle}` : ""} is scheduled for ${interviewData?.date || ""} ${interviewData?.time || ""}.`,
+                        intro: p(`Dear ${name},`) + p(`Thank you for your interest in ${COMPANY.name}. We would like to invite you to an interview${forRole}. The details are below.`),
+                        body: facts([role && ["Position", role], ["Date", esc(interviewData?.date || "To be confirmed")], ["Time", esc(interviewData?.time || "To be confirmed") + ` <span style="color:#6b7280;font-weight:400;">(Bangladesh time)</span>`], ["Format", "Online video call"], link && ["Meeting link", `<a href="${esc(link)}" style="color:${BRAND};text-decoration:none;word-break:break-all;">${esc(link)}</a>`]])
+                              + button
+                              + steps(["Reply to this email to confirm that this time works for you. If it does not, suggest another time.", "Join the call a few minutes early with a stable internet connection, a working camera and microphone.", "Keep your CV handy and be ready to talk about your recent work."]),
+                  })
+            }
             default:
                   return ""
       }

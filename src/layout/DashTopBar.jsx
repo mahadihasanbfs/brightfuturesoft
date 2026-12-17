@@ -39,7 +39,11 @@ const ICONS = {
 
 const iconBtn = "relative flex h-9 w-9 items-center justify-center rounded-lg border border-gray-700 bg-gray-800 text-gray-300 transition hover:bg-gray-700 hover:text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500";
 
+import { Fingerprint } from "lucide-react"
+import PasskeysModal from "./PasskeysModal"
+
 export default function DashTopBar({ title, user, theme, onToggleTheme, onOpenMenu, onLogout, pages, canOpen, isCeo }) {
+      const [passkeysOpen, setPasskeysOpen] = useState(false)
       const navigate = useNavigate();
 
       /* ---------- notifications ---------- */
@@ -72,10 +76,10 @@ export default function DashTopBar({ title, user, theme, onToggleTheme, onOpenMe
       const overdue = canTasks ? myTasks.filter((t) => t.column !== "done" && t.deadline && new Date(t.deadline) < new Date()).length : 0;
 
       const alerts = [
-            mailCount > 0 && { key: "mail", icon: ICONS.mail, text: `${mailCount} unread email${mailCount === 1 ? "" : "s"}`, to: "/dashboard/mail", tone: "blue" },
-            pendingNotices > 0 && { key: "notice", icon: ICONS.check, text: `${pendingNotices} notice${pendingNotices === 1 ? "" : "s"} waiting for your approval`, to: "/dashboard/notice", tone: "amber" },
-            overdue > 0 && { key: "tasks", icon: ICONS.clock, text: `${overdue} overdue task${overdue === 1 ? "" : "s"}`, to: "/dashboard/your-task", tone: "rose" },
-            apptsToday > 0 && { key: "appts", icon: ICONS.calendar, text: `${apptsToday} appointment${apptsToday === 1 ? "" : "s"} today`, to: "/dashboard/client_meetings", tone: "blue" },
+            mailCount > 0 && { key: "mail", icon: ICONS.mail, count: mailCount, text: "Unread email", hint: "In your company inbox", to: "/dashboard/mail", tone: "blue" },
+            pendingNotices > 0 && { key: "notice", icon: ICONS.check, count: pendingNotices, text: "Notices to approve", hint: "Waiting for you", to: "/dashboard/notice", tone: "amber" },
+            overdue > 0 && { key: "tasks", icon: ICONS.clock, count: overdue, text: "Overdue tasks", hint: "Past the deadline", to: "/dashboard/your-task", tone: "rose" },
+            apptsToday > 0 && { key: "appts", icon: ICONS.calendar, count: apptsToday, text: "Appointments today", hint: "Confirmed bookings", to: "/dashboard/client_meetings", tone: "blue" },
       ].filter(Boolean);
       const total = mailCount + pendingNotices + overdue + apptsToday;
       const [bellOpen, setBellOpen] = useState(false);
@@ -161,22 +165,38 @@ export default function DashTopBar({ title, user, theme, onToggleTheme, onOpenMe
                   <div className="ml-auto flex items-center gap-2 md:ml-0">
                         <a href="/" target="_blank" rel="noopener noreferrer" title="View website" aria-label="View website (opens in a new tab)" className={`${iconBtn} hidden sm:flex`}><Icon d={ICONS.globe} /></a>
 
-                        <div ref={bellRef} className="relative">
+                        <div ref={bellRef} className="sm:relative">
                               <button onClick={() => setBellOpen((v) => !v)} aria-expanded={bellOpen} aria-haspopup="menu" aria-label={total ? `Notifications, ${total} need attention` : "Notifications"} className={iconBtn}>
                                     <Icon d={ICONS.bell} />
                                     {total > 0 && <span className="absolute -right-1 -top-1 flex h-4 min-w-[1rem] items-center justify-center rounded-full bg-rose-500 px-1 text-[10px] font-bold text-white">{total > 99 ? "99+" : total}</span>}
                               </button>
                               {bellOpen && (
-                                    <div role="menu" className="absolute right-0 top-full mt-2 w-72 overflow-hidden rounded-xl border border-gray-700 bg-gray-800 shadow-2xl">
-                                          <p className="border-b border-gray-700 px-4 py-3 text-xs font-bold uppercase tracking-wider text-gray-400">Needs your attention</p>
+                                    // Phones: the panel spans the screen under the bar, so it cannot run off the left edge.
+                                    <div role="menu" aria-label="Notifications" className="absolute left-3 right-3 top-full z-50 mt-2 overflow-hidden rounded-2xl border border-gray-700 bg-gray-800 shadow-[0_24px_60px_-20px_rgba(2,6,23,.55)] sm:left-auto sm:right-0 sm:w-80">
+                                          <div className="flex items-center justify-between px-4 pb-2 pt-4">
+                                                <p className="text-base font-bold text-gray-200">Notifications</p>
+                                                {total > 0 && <span className="rounded-full bg-blue-500/15 px-2.5 py-0.5 text-xs font-semibold text-blue-400">{total} new</span>}
+                                          </div>
                                           {alerts.length === 0 ? (
-                                                <p className="px-4 py-6 text-center text-sm text-gray-400">You are all caught up.</p>
-                                          ) : alerts.map((a) => (
-                                                <Link key={a.key} to={a.to} role="menuitem" onClick={() => setBellOpen(false)} className="flex items-center gap-3 px-4 py-3 text-sm text-gray-200 transition hover:bg-gray-700/60">
-                                                      <span className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-lg ${tone[a.tone]}`}><Icon d={a.icon} className="h-4 w-4" /></span>
-                                                      {a.text}
-                                                </Link>
-                                          ))}
+                                                <div className="flex flex-col items-center px-4 pb-7 pt-4 text-center">
+                                                      <span className="flex h-12 w-12 items-center justify-center rounded-full bg-emerald-500/15 text-emerald-500"><Icon d={ICONS.check} className="h-6 w-6" /></span>
+                                                      <p className="mt-3 text-sm font-semibold text-gray-200">All caught up</p>
+                                                      <p className="mt-0.5 text-xs text-gray-400">New mail, tasks and approvals show here.</p>
+                                                </div>
+                                          ) : (
+                                                <div className="p-2">
+                                                      {alerts.map((a) => (
+                                                            <Link key={a.key} to={a.to} role="menuitem" onClick={() => setBellOpen(false)} className="flex items-center gap-3 rounded-xl px-2 py-2.5 transition hover:bg-gray-700/60">
+                                                                  <span className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-full ${tone[a.tone]}`}><Icon d={a.icon} className="h-4 w-4" /></span>
+                                                                  <span className="min-w-0 flex-1">
+                                                                        <span className="block truncate text-sm font-semibold text-gray-200">{a.text}</span>
+                                                                        <span className="block truncate text-xs text-gray-400">{a.hint}</span>
+                                                                  </span>
+                                                                  <span className="text-lg font-bold tabular-nums text-gray-200">{a.count > 99 ? "99+" : a.count}</span>
+                                                            </Link>
+                                                      ))}
+                                                </div>
+                                          )}
                                     </div>
                               )}
                         </div>
@@ -205,11 +225,13 @@ export default function DashTopBar({ title, user, theme, onToggleTheme, onOpenMe
                                           </div>
                                           {canOpen("/dashboard/account") && <Link to="/dashboard/account" role="menuitem" onClick={() => setUserOpen(false)} className="flex items-center gap-3 px-4 py-2.5 text-sm text-gray-200 transition hover:bg-gray-700/60"><Icon d={ICONS.user} className="h-4 w-4" />My account</Link>}
                                           <a href="/" target="_blank" rel="noopener noreferrer" role="menuitem" className="flex items-center gap-3 px-4 py-2.5 text-sm text-gray-200 transition hover:bg-gray-700/60"><Icon d={ICONS.globe} className="h-4 w-4" />View website</a>
+                                          <button role="menuitem" onClick={() => { setUserOpen(false); setPasskeysOpen(true); }} className="flex w-full items-center gap-3 px-4 py-2.5 text-left text-sm text-gray-200 transition hover:bg-gray-700/60"><Fingerprint className="h-4 w-4" />Passkeys</button>
                                           <button role="menuitem" onClick={() => { setUserOpen(false); onLogout(); }} className="flex w-full items-center gap-3 border-t border-gray-700 px-4 py-2.5 text-left text-sm text-rose-400 transition hover:bg-gray-700/60"><Icon d={ICONS.logout} className="h-4 w-4" />Sign out</button>
                                     </div>
                               )}
                         </div>
                   </div>
+                  {passkeysOpen && <PasskeysModal onClose={() => setPasskeysOpen(false)} />}
             </header>
       );
 }

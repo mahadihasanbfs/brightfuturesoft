@@ -27,6 +27,7 @@ export default function TaskReport() {
                         headers: {
                               "content-type": "application/json",
                               author: "bright_future_soft",
+                              Authorization: `Bearer ${localStorage.getItem("token")}`,
                         },
                         method: "GET",
                   })
@@ -44,6 +45,7 @@ export default function TaskReport() {
                               headers: {
                                     'content-type': 'application/json',
                                     'author': 'bright_future_soft',
+                                    'Authorization': `Bearer ${localStorage.getItem("token")}`,
                               },
                               method: 'GET',
                         }
@@ -156,7 +158,7 @@ export default function TaskReport() {
 
       
       // My own open tasks (the server returns only tasks assigned to me or created by me, scope=mine).
-      const { data: myTasks = [] } = useQuery({
+      const { data: myTasks = [], isLoading: isLoadingTasks } = useQuery({
             queryKey: ["tasks", "home-mine"],
             queryFn: async () => {
                   const res = await fetch(`${base_url}/task/get-task?scope=mine`, { headers: { "content-type": "application/json", author: "bright_future_soft" } })
@@ -177,7 +179,7 @@ export default function TaskReport() {
 
       const getDateString = (date) => date.toISOString().split("T")[0];
 
-      const { data: meetings = [] } = useQuery({
+      const { data: meetings = [], isLoading: isLoadingAppts } = useQuery({
             queryKey: ["appointments"],
             queryFn: async () => {
                   const res = await fetch(`${base_url}/appointment/list`);
@@ -218,7 +220,7 @@ export default function TaskReport() {
                   tiles: [
                         tile(Bell, "New notices", Array.isArray(notice_data) ? notice_data.filter((item) => item.status !== "pending" && new Date(item.notice_date).getTime() >= Date.now() - 3 * 24 * 60 * 60 * 1000).length : 0, "text-amber-400", "bg-amber-500/15", "/dashboard/notice", "last 3 days"),
                         tile(Bug, "Pending issues", Array.isArray(issue_data) ? issue_data.filter((issue) => issue.status == "pending").length : 0, "text-rose-400", "bg-rose-500/15", "/dashboard/issue-submit"),
-                        tile(MessageSquare, "Contact requests", Array.isArray(contacts) ? contacts.filter((contact) => contact.status !== "contacted").length : 0, "text-amber-400", "bg-amber-500/15", "/dashboard/contact-management", "not contacted yet"),
+                        tile(MessageSquare, "Contact requests", Array.isArray(contacts) ? contacts.filter((contact) => !["contacted", "junk"].includes(contact.status)).length : 0, "text-amber-400", "bg-amber-500/15", "/dashboard/contact-management", "not contacted yet"),
                         tile(FileText, "Job applications", reactApplicationCount, "text-amber-400", "bg-amber-500/15", "/dashboard/job-management", "open positions"),
                   ],
             },
@@ -246,11 +248,6 @@ export default function TaskReport() {
       const recentNotices = (Array.isArray(notice_data) ? notice_data : []).filter((n) => n.status !== "pending").slice().sort((a, b) => new Date(b.notice_date) - new Date(a.notice_date)).slice(0, 3)
       const dueTasks = openTasks.filter((t) => t.deadline).sort((a, b) => new Date(a.deadline) - new Date(b.deadline)).slice(0, 4)
       const canSee = (path) => canOpen(permissions, path)
-
-      if (isLoadingContact || isLoadingMeting || isLoadingNotice || isLoadingIssue || isLoadingProject) {
-            return <LoadingSkeleton />
-      }
-
 
       // const {
       //       data: teamMembers = [],
@@ -313,6 +310,10 @@ export default function TaskReport() {
       ].filter(([href]) => canSee(href))
       const card = "rounded-xl border border-gray-700 bg-gray-800"
 
+      if (isLoadingContact || isLoadingMeting || isLoadingNotice || isLoadingIssue || isLoadingProject || isLoadingBlog || isLoadingJob || isLoadingTasks || isLoadingAppts) {
+            return <LoadingSkeleton {...{ dateLabel, greeting, name: user?.name, quick, groups: GROUPS, showAppts, showTasks, showContacts, showNotices: canSee("/dashboard/notice"), card }} />
+      }
+
       return (
             <div className="min-h-screen bg-[#111827] px-4 py-6 sm:px-6 lg:px-8 lg:py-8">
                   <div className=" space-y-8">
@@ -336,7 +337,7 @@ export default function TaskReport() {
                         {GROUPS.map((group) => (
                               <section key={group.title} aria-label={group.title}>
                                     <h2 className="mb-3 text-xs font-bold uppercase tracking-[0.15em] text-gray-400">{group.title}</h2>
-                                    <div className={`grid grid-cols-1 gap-3 sm:grid-cols-2 ${{ 1: "xl:grid-cols-1", 2: "xl:grid-cols-2", 3: "xl:grid-cols-3", 4: "xl:grid-cols-4" }[group.tiles.length] || "xl:grid-cols-4"}`}>
+                                    <div className={`${tileGrid(group.tiles.length)}`}>
                                           {group.tiles.map((t) => (
                                                 <Link key={t.label} to={t.href} className={`${card} group flex items-center gap-4 p-4 transition hover:border-gray-500 hover:bg-gray-700/40`}>
                                                       <span className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-lg ${t.bgColor} ${t.color}`}><t.icon className="h-5 w-5" /></span>
@@ -560,16 +561,102 @@ const ChartCard = ({ title, subtitle, figure, delta, className = "", children })
 
 const Empty = ({ text }) => <div className="flex h-48 items-center justify-center rounded-lg border border-dashed border-gray-700 text-sm text-gray-500">{text}</div>
 
-const LoadingSkeleton = () => (
-      <div className="min-h-screen bg-[#111827] px-4 py-6 sm:px-6 lg:px-8 lg:py-8" aria-busy="true">
-            <div className="mx-auto max-w-7xl space-y-8">
-                  <div className="space-y-3">
-                        <div className="h-4 w-48 animate-pulse rounded bg-gray-700/40" />
-                        <div className="h-9 w-80 max-w-full animate-pulse rounded bg-gray-700/40" />
-                  </div>
-                  <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
-                        {Array.from({ length: 8 }).map((_, i) => <div key={i} className="h-[82px] animate-pulse rounded-xl border border-gray-700 bg-gray-800" />)}
+const tileGrid = (n) => `grid grid-cols-1 gap-3 sm:grid-cols-2 ${{ 1: "xl:grid-cols-1", 2: "xl:grid-cols-2", 3: "xl:grid-cols-3" }[n] || "xl:grid-cols-4"}`
+
+// Inline colour so the light theme does not repaint the placeholders away.
+const Bone = ({ className = "" }) => <span aria-hidden="true" className={`block animate-pulse motion-reduce:animate-none ${className}`} style={{ backgroundColor: "rgba(148,163,184,.2)" }} />
+
+const SectionTitle = ({ children }) => <h2 className="mb-3 text-xs font-bold uppercase tracking-[0.15em] text-gray-400">{children}</h2>
+
+// The same page with only the unknown parts blanked: headings and labels are already known, so nothing moves when data lands.
+const LoadingSkeleton = ({ dateLabel, greeting, name, quick, groups, showAppts, showTasks, showContacts, showNotices, card }) => {
+      const panels = [showAppts && "Today’s appointments", showTasks && "Task deadlines", showNotices && "Latest notices"].filter(Boolean)
+      const charts = [
+            showAppts && { title: "Appointments", height: "h-56", wide: true, bars: 24 },
+            showAppts && { title: "By type", height: "h-44", ring: true },
+            showTasks && { title: "My tasks by status", height: "h-52", rows: 5, wide: !showContacts },
+            showContacts && { title: "Contact requests", height: "h-52", wide: true, bars: 8 },
+      ].filter(Boolean)
+      return (
+            <div className="min-h-screen bg-[#111827] px-4 py-6 sm:px-6 lg:px-8 lg:py-8" aria-busy="true">
+                  <p className="sr-only" role="status">Loading your dashboard</p>
+                  <div className="space-y-8">
+                        <header className="flex flex-wrap items-end justify-between gap-4">
+                              <div>
+                                    <p className="text-sm text-gray-400">{dateLabel}</p>
+                                    <h1 className="mt-1 text-2xl font-bold tracking-tight text-white sm:text-3xl">{greeting}, <span className="text-blue-400">{name || "there"}</span></h1>
+                                    <p className="mt-1 text-sm text-gray-400">Here is what needs your attention today.</p>
+                              </div>
+                              {quick.length > 0 && <div className="flex flex-wrap gap-2">{quick.map(([href, label]) => <span key={href} className="rounded-lg border border-gray-700 bg-gray-800 px-3.5 py-2 text-sm font-medium text-gray-400">{label}</span>)}</div>}
+                        </header>
+
+                        {groups.map((group) => (
+                              <section key={group.title}>
+                                    <SectionTitle>{group.title}</SectionTitle>
+                                    <div className={tileGrid(group.tiles.length)}>
+                                          {group.tiles.map((t) => (
+                                                <div key={t.label} className={`${card} flex items-center gap-4 p-4`}>
+                                                      <Bone className="h-11 w-11 shrink-0 rounded-lg" />
+                                                      <span className="min-w-0 flex-1">
+                                                            <Bone className="h-6 w-10 rounded-md" />
+                                                            <span className="mt-1 block text-sm leading-snug text-gray-300">{t.label}</span>
+                                                            {t.hint && <span className="flex h-4 items-center"><Bone className="h-2.5 w-20 rounded" /></span>}
+                                                      </span>
+                                                      <span className="w-4 shrink-0" />
+                                                </div>
+                                          ))}
+                                    </div>
+                              </section>
+                        ))}
+
+                        {panels.length > 0 && (
+                              <section>
+                                    <SectionTitle>Today at a glance</SectionTitle>
+                                    <div className="grid gap-4 lg:grid-cols-3">
+                                          {panels.map((title) => (
+                                                <section key={title} className={`${card} p-4`}>
+                                                      <h2 className="mb-3 text-sm font-bold text-white">{title}</h2>
+                                                      <div className="space-y-2">
+                                                            {[0, 1, 2].map((i) => (
+                                                                  <div key={i} className="flex h-[62px] items-center gap-3 rounded-lg border border-gray-700 px-3">
+                                                                        <div className="min-w-0 flex-1 space-y-2"><Bone className="h-3 w-3/5 rounded" /><Bone className="h-2.5 w-2/5 rounded" /></div>
+                                                                        <Bone className="h-3 w-12 shrink-0 rounded" />
+                                                                  </div>
+                                                            ))}
+                                                      </div>
+                                                </section>
+                                          ))}
+                                    </div>
+                              </section>
+                        )}
+
+                        {charts.length > 0 && (
+                              <section>
+                                    <SectionTitle>Insights</SectionTitle>
+                                    <div className="grid gap-4 lg:grid-cols-3">
+                                          {charts.map((c) => (
+                                                <section key={c.title} className={`${card} p-5 ${c.wide ? "lg:col-span-2" : ""}`}>
+                                                      <div className="mb-4">
+                                                            <h3 className="text-sm font-bold text-white">{c.title}</h3>
+                                                            <span className="flex h-4 items-center"><Bone className="h-2.5 w-36 rounded" /></span>
+                                                      </div>
+                                                      {c.ring && <div className={`flex items-center justify-center ${c.height}`}><span aria-hidden="true" className="h-40 w-40 animate-pulse rounded-full border-[30px] motion-reduce:animate-none" style={{ borderColor: "rgba(148,163,184,.2)" }} /></div>}
+                                                      {c.bars && <div className={`flex items-end gap-2 ${c.height}`}>{Array.from({ length: c.bars }, (_, i) => <span key={i} className="flex h-full flex-1 items-end"><span aria-hidden="true" className="block w-full animate-pulse rounded-t motion-reduce:animate-none" style={{ height: `${25 + ((i * 37) % 60)}%`, backgroundColor: "rgba(148,163,184,.2)" }} /></span>)}</div>}
+                                                      {c.rows && <div className={`flex flex-col justify-around ${c.height}`}>{[80, 55, 70, 35, 60].map((w) => <div key={w} className="flex items-center gap-3"><Bone className="h-2.5 w-16 shrink-0 rounded" /><span className="flex-1"><span aria-hidden="true" className="block h-4 animate-pulse rounded-r motion-reduce:animate-none" style={{ width: `${w}%`, backgroundColor: "rgba(148,163,184,.2)" }} /></span></div>)}</div>}
+                                                </section>
+                                          ))}
+                                    </div>
+                              </section>
+                        )}
+
+                        <section>
+                              <SectionTitle>Calendar</SectionTitle>
+                              <div className={`${card} p-4`}>
+                                    <div className="mb-4 flex justify-between"><Bone className="h-6 w-40 rounded-md" /><Bone className="h-6 w-24 rounded-md" /></div>
+                                    <div className="grid grid-cols-7 gap-2">{Array.from({ length: 35 }, (_, i) => <Bone key={i} className="h-14 rounded-lg sm:h-20" />)}</div>
+                              </div>
+                        </section>
                   </div>
             </div>
-      </div>
-)
+      )
+}

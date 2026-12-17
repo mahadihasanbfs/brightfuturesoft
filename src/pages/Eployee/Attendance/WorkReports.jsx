@@ -1,3 +1,4 @@
+import { DateField, TextField } from '../Sales/fields';
 import { useMemo, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { AlertTriangle, FileCheck2, FileX2, Search } from 'lucide-react';
@@ -5,7 +6,7 @@ import { api } from './api';
 import Badge from './Badge';
 import ReportView from './ReportView';
 import { fmtHours, fmtTime, localDate } from './format';
-import { Empty, Stat, card, input } from '../Invoice/ui';
+import { Empty, Stat, card } from '../Invoice/ui';
 
 const Avatar = ({ name, image }) => image
       ? <img src={image} alt="" className="h-10 w-10 shrink-0 rounded-full object-cover" />
@@ -36,10 +37,9 @@ export default function WorkReports() {
       return (
             <section className="space-y-5">
                   <div className="flex flex-wrap items-center gap-3">
-                        <input type="date" className={`${input} !w-auto`} value={date} max={localDate()} onChange={(e) => e.target.value && setDate(e.target.value)} />
+                        <DateField className="w-full sm:w-60" label="Date" min="" max={localDate()} clearable={false} value={date} onChange={setDate} />
                         <div className="relative min-w-[14rem] flex-1 sm:max-w-xs">
-                              <Search size={16} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-gray-500" />
-                              <input className={`${input} !pl-9`} placeholder="Search name or report text…" value={q} onChange={(e) => setQ(e.target.value)} />
+                              <TextField label="Search name or report text" icon={<Search size={18} />} value={q} onChange={(e) => setQ(e.target.value)} />
                         </div>
                         <div className="flex flex-wrap gap-1.5">
                               {FILTERS.map(([k, label]) => <button key={k} onClick={() => setFilter(k)} className={`rounded-full px-3.5 py-1.5 text-xs font-semibold transition ${filter === k ? 'bg-blue-600 text-white' : 'bg-white/5 text-gray-400 hover:bg-white/10 hover:text-gray-200'}`}>{label}</button>)}

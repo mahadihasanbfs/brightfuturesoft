@@ -1,3 +1,4 @@
+import { Navigate } from 'react-router-dom';
 import AdminBlogForm from "../../component/Blog/AdminBlogForm";
 import ProjectList from "../../component/Project/AdminProject/ProjectList";
 import { base_url } from "../../layout/Title";
@@ -14,12 +15,13 @@ import MyPayslips from "../../pages/Eployee/Invoice/MyPayslips";
 import MyAttendance from "../../pages/Eployee/Attendance/MyAttendance";
 import AttendanceAdmin from "../../pages/Eployee/Attendance/AttendanceAdmin";
 import WebMail from "../../pages/Eployee/Mail/Mail";
+import SendNotification from "../../pages/Eployee/Notification/SendNotification";
+import WhatsAppInbox from "../../pages/Eployee/WhatsApp/WhatsAppInbox";
+import SocialHandle from "../../pages/Eployee/Social/SocialHandle";
 import Issue from "../../pages/Eployee/Issue/AddNewIssue";
 import IssueList from "../../pages/Eployee/Issue/IsueList";
 import Apply_List from "../../pages/Eployee/JobPost/ApplyList";
 import JobManagement from "../../pages/Eployee/JobPost/JobManagement";
-import JobPost from "../../pages/Eployee/JobPost/JobPost";
-import Add_Meting from "../../pages/Eployee/Meeting/Add_Metting";
 import MeetingManagement from "../../pages/Eployee/Meeting/MeetingManagement";
 import Notice from "../../pages/Eployee/Notice/Notice";
 import Notice_list from "../../pages/Eployee/Notice/Notice_list";
@@ -71,7 +73,7 @@ export const dashboardRouter = [
       },
       {
             path: "meeting_management/new",
-            element: <Add_Meting />
+            element: <Navigate to="/dashboard/meeting_management" state={{ new: true }} replace />
       },
       {
             path: "project_list",
@@ -115,7 +117,7 @@ export const dashboardRouter = [
       },
       {
             path: "job-management/new",
-            element: <JobPost />
+            element: <JobManagement key="new" openNew />
       },
       {
             path: "job-management/apply_list",
@@ -157,6 +159,18 @@ export const dashboardRouter = [
       {
             path: "attendance-management",
             element: <AttendanceAdmin />
+      },
+      {
+            path: "social-handle",
+            element: <SocialHandle />
+      },
+      {
+            path: "send-notification",
+            element: <SendNotification />
+      },
+      {
+            path: "whatsapp",
+            element: <WhatsAppInbox />
       },
       {
             path: "mail",

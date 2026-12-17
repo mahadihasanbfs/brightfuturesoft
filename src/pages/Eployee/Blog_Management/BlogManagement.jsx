@@ -1,149 +1,128 @@
-import React, { useEffect, useState } from 'react';
-import Link_Button from '../../shared/Link_Button';
-import DeleteModal from '../../../Hook/DeleteModal';
-import Swal from 'sweetalert2';
+import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
+import { ArrowDownUp, ExternalLink, FileText, PenLine, Plus, Search, Trash2 } from 'lucide-react';
 import { base_url } from '../../../layout/Title';
-import { Link } from 'react-router-dom';
+import { confirm, toastError } from '../Invoice/ui';
+import AdminBlogForm from '../../../component/Blog/AdminBlogForm';
+import '../Sales/fields.css';
+import './BlogManagement.css';
+
+const request = async (path, method = 'GET', body) => {
+      const res = await fetch(`${base_url}/blog/${path}`, { method, headers: { 'content-type': 'application/json', author: 'bright_future_soft' }, body: body && JSON.stringify(body) });
+      const json = await res.json().catch(() => ({}));
+      if (!res.ok || json.success === false) throw new Error(json.message || 'Request failed');
+      return json.data;
+};
+
+const time = (blog) => Date.parse(blog.date) || 0;
+const day = (blog) => (time(blog) ? new Date(time(blog)).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }) : blog.date || '');
+const author = (blog) => blog.publisher?.name || (typeof blog.publisher === 'string' ? blog.publisher : '');
+const minutes = (blog) => Math.max(1, Math.round((blog.meta_description || '').split(/\s+/).length / 200));
+
+const Cover = ({ blog }) => (blog.img ? <img src={blog.img} alt="" loading="lazy" /> : <span className="bm-noimg"><FileText size={28} /></span>);
 
 const BlogManagement = () => {
+      const [editing, setEditing] = useState(null); // {} for a new blog, { url } to edit one
+      const [q, setQ] = useState('');
+      const [newest, setNewest] = useState(true);
+      const { data: blogs = [], isPending, error, refetch } = useQuery({ queryKey: ['blog_data'], queryFn: async () => (await request('get-blog')) || [] });
 
-      const { data: blog_data = [], refetch, } = useQuery({
-            queryKey: ["blog_data"],
-            queryFn: async () => {
-                  const res = await fetch(
-                        `${base_url}/blog/get-blog`,
-                        {
-                              headers: {
-                                    'content-type': 'application/json',
-                                    'author': 'bright_future_soft'
-                              },
-                              method: 'GET',
-                        }
-                  );
-                  const data = await res.json();
-                  return data.data;
-            },
-      });
-
-      const [deleteId, setDeletId] = useState("");
-      const [deletePopUp, setDeletePopUp] = useState(false);
-      const [isDelete, setIsDelete] = useState(false);
-
-      const delete_meeting = (id) => {
-            setDeletePopUp(true);
-            setDeletId(id);
+      const remove = async (blog) => {
+            if (!(await confirm(`“${blog.title}” will be removed permanently.`, 'Delete'))) return;
+            try {
+                  await request(`delete-blog?blog_id=${blog._id}`, 'DELETE');
+                  refetch();
+            } catch (err) { toastError(err); }
       };
 
-      useEffect(() => {
-            if (!isDelete) return;
-            fetch(`${base_url}/blog/delete-blog?blog_id=${deleteId}`, {
-                  headers: {
-                        'content-type': 'application/json',
-                        'author': 'bright_future_soft'
-                  },
-                  method: 'DELETE'
-            }).then(res => res.json())
-                  .then(data => {
-                        if (data.success) {
-                              Swal.fire(data.message, ' ', 'success')
-                              refetch()
-                        }
-                        else {
-                              Swal.fire(data.message, '', 'info')
-                        }
-                  })
-                  .catch(err => Swal.fire('Delete failed', err.message, 'error'))
-                  .finally(() => {
-                        setIsDelete(false);
-                        setDeletId("");
-                  })
-            // eslint-disable-next-line react-hooks/exhaustive-deps
-      }, [isDelete]);
+      // Only one post can be featured: switching one on switches the others off.
+      const [saving, setSaving] = useState(false);
+      const feature = async (blog, on) => {
+            setSaving(true);
+            try {
+                  const off = blogs.filter((b) => b.featured && b._id !== blog._id);
+                  await Promise.all(off.map((b) => request(`update-blog?blog_id=${b._id}`, 'PUT', { featured: false })));
+                  await request(`update-blog?blog_id=${blog._id}`, 'PUT', { featured: on });
+            } catch (err) { toastError(err); }
+            await refetch();
+            setSaving(false);
+      };
+
+      const needle = q.trim().toLowerCase();
+      const shown = blogs
+            .filter((b) => !needle || `${b.title} ${b.meta_description} ${author(b)}`.toLowerCase().includes(needle))
+            .sort((a, b) => (newest ? time(b) - time(a) : time(a) - time(b)));
+      const thisYear = blogs.filter((b) => time(b) && new Date(time(b)).getFullYear() === new Date().getFullYear()).length;
+
+      const actions = (blog) => (
+            <div className="bm-actions">
+                  <label className="bm-feature" title="Show as the Featured Article on the website">
+                        <input type="checkbox" role="switch" className="sf-switch" checked={Boolean(blog.featured)} disabled={saving} onChange={(e) => feature(blog, e.target.checked)} />
+                        Featured
+                  </label>
+                  <button type="button" className="bm-edit" onClick={() => setEditing({ url: blog.url })}><PenLine size={16} /> Edit</button>
+                  <a className="bm-icon" href={`/blog/${blog.url}`} target="_blank" rel="noreferrer" aria-label="View on website" title="View on website"><ExternalLink size={18} /></a>
+                  <button type="button" className="bm-icon bm-bad" onClick={() => remove(blog)} aria-label="Delete blog" title="Delete"><Trash2 size={18} /></button>
+            </div>
+      );
+      const meta = (blog) => <p className="bm-meta">{[day(blog), author(blog), `${minutes(blog)} min read`].filter(Boolean).join(' · ')}</p>;
+
+      // The featured post (or else the newest) is shown large, unless someone is searching or reading oldest first.
+      const lead = !needle && newest ? shown.find((b) => b.featured) || shown[0] : null;
+      const rest = lead ? shown.filter((b) => b !== lead) : shown;
 
       return (
-            <div>
-                  <div class="py-12  sm:py-16 lg:py-20">
-                        <div class="px-4  sm:px-6 lg:px-8">
-                              <Link_Button name={'Add New Blog'} url={'/dashboard/blog-management/new'} />
-                              <div class=" ">
-                                    <div class="overflow-hidden rounded-xl">
-                                          <div class="py-6">
-                                                <div class="sm:flex sm:items-start sm:justify-between">
-                                                      <div>
-                                                            <p class="text-lg font-bold text-gray-100">Blogs Management</p>
-                                                            <p class="mt-1 text-sm font-medium text-gray-500">Here is all blogs information</p>
-                                                      </div>
-
-
-                                                </div>
-                                          </div>
-
-                                          <div className="h-0 w-0">
-                                                {" "}
-                                                <DeleteModal
-                                                      setOpenModal={setDeletePopUp}
-                                                      OpenModal={deletePopUp}
-                                                      setIsDelete={setIsDelete}
-                                                />
-                                          </div>
-
-
-
-                                          <div class="flow-root mt-8">
-                                                <div class="-my-5 divide-y divide-gray-200">
-                                                      {blog_data?.map((blog) => (
-                                                            <div class="py-5">
-                                                                  <div class="sm:flex sm:items-center sm:justify-between sm:space-x-5">
-                                                                        <div class="flex items-center flex-1 min-w-0">
-                                                                              <img class="flex-shrink-0 object-cover w-10 h-10 rounded" src={blog.img} alt="" />
-                                                                              <div class="flex-1 min-w-0 ml-4">
-                                                                                    <p class="text-sm font-bold text-gray-100 truncate ">{blog.title}</p>
-                                                                                    <p class="mt-1 text-sm font-medium text-gray-500 truncate">{blog.meta_description.split(' ').slice(0, 10).join(' ')}</p>
-                                                                              </div>
-                                                                        </div>
-
-                                                                        <div class="flex items-center justify-between mt-4 sm:space-x-6 pl-14 sm:pl-0 sm:justify-end sm:mt-0">
-                                                                              <Link to={`/blog/${blog.url}`} target='_blank' title="" class="text-sm font-medium text-gray-400 transition-all duration-200 hover:text-gray-500"> Learn More </Link>
-
-                                                                              <div className=''>
-                                                                                    <div className="flex gap-3 items-center  ">
-
-                                                                                          <Link
-                                                                                                to={`/dashboard/blog-management/edit/${encodeURIComponent(blog.url)}`}
-                                                                                                className="inline-flex whitespace-nowrap items-center justify-center px-6 py-3 text-sm font-semibold leading-5 text-white transition-all duration-200 bg-[#1c65b4] border border-transparent rounded-md focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-indigo-600 hover:bg-indigo-500"
-                                                                                          >
-                                                                                                Edit
-                                                                                          </Link>
-
-                                                                                          <button
-                                                                                                onClick={() => delete_meeting(blog._id)}
-                                                                                                type="button"
-                                                                                                className="inline-flex items-center justify-center px-6 py-3 text-sm font-semibold leading-5 text-white transition-all duration-200 bg-red-500 border border-transparent rounded-md focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-red-500 hover:bg-red-700"
-                                                                                          >
-                                                                                                Delete
-                                                                                          </button>
-
-
-                                                                                    </div>
-
-                                                                              </div>
-                                                                        </div>
-                                                                  </div>
-                                                            </div>
-                                                      ))
-                                                      }
-                                                </div>
-                                          </div>
-
-
-
-                                    </div>
-                              </div>
-
+            <div className="bm">
+                  <header className="bm-head">
+                        <div>
+                              <h1>Blogs</h1>
+                              <p>{blogs.length} published{thisYear > 0 && ` · ${thisYear} this year`}</p>
                         </div>
+                        <button type="button" className="bm-new" onClick={() => setEditing({})}><Plus size={20} /> New blog</button>
+                  </header>
+
+                  <div className="bm-tools">
+                        <label className="bm-search">
+                              <Search size={19} aria-hidden="true" />
+                              <input type="search" aria-label="Search blogs" placeholder="Search title, text or writer" value={q} onChange={(e) => setQ(e.target.value)} />
+                        </label>
+                        <button type="button" className="bm-sort" onClick={() => setNewest((v) => !v)}><ArrowDownUp size={16} /> {newest ? 'Newest first' : 'Oldest first'}</button>
                   </div>
-            </div >
+
+                  {error ? <p className="bm-empty">{error.message}</p> : isPending ? <p className="bm-empty">Loading…</p> : shown.length === 0 ? (
+                        <p className="bm-empty"><FileText size={36} />{blogs.length ? 'No blog matches.' : 'No blogs yet. Write the first one.'}</p>
+                  ) : (
+                        <>
+                              {lead && (
+                                    <article className="bm-lead">
+                                          <button type="button" className="bm-cover" onClick={() => setEditing({ url: lead.url })} aria-label={`Edit ${lead.title}`}><Cover blog={lead} /></button>
+                                          <div>
+                                                <span className="bm-tag">{lead.featured ? 'Featured on website' : 'Latest'}</span>
+                                                <h2>{lead.title}</h2>
+                                                <p className="bm-text">{lead.meta_description}</p>
+                                                {meta(lead)}
+                                                {actions(lead)}
+                                          </div>
+                                    </article>
+                              )}
+                              <div className="bm-grid">
+                                    {rest.map((blog) => (
+                                          <article key={blog._id} className="bm-card">
+                                                <button type="button" className="bm-cover" onClick={() => setEditing({ url: blog.url })} aria-label={`Edit ${blog.title}`}><Cover blog={blog} /></button>
+                                                <div>
+                                                      <h2>{blog.title}</h2>
+                                                      <p className="bm-text">{blog.meta_description}</p>
+                                                      {meta(blog)}
+                                                      {actions(blog)}
+                                                </div>
+                                          </article>
+                                    ))}
+                              </div>
+                        </>
+                  )}
+
+                  {editing && <AdminBlogForm key={editing.url || 'new'} url={editing.url} onClose={() => setEditing(null)} />}
+            </div>
       );
 };
 

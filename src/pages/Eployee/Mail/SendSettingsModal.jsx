@@ -45,8 +45,8 @@ export default function SendSettingsModal({ onClose, onChanged }) {
       };
 
       return (
-            <div className="fixed inset-0 z-[60] flex items-center justify-center bg-black/70 p-4">
-                  <div className="w-full max-w-lg rounded-2xl border border-gray-800 bg-gray-900 text-white">
+            <div className="dm-overlay fixed inset-0 z-[60] flex items-center justify-center bg-black/70 p-4">
+                  <div className="dm-panel w-full max-w-lg rounded-2xl border border-gray-800 bg-gray-900 text-white">
                         <div className="flex items-center justify-between border-b border-gray-800 px-6 py-4">
                               <h2 className="text-lg font-semibold">Sending settings</h2>
                               <button onClick={onClose} aria-label="Close" className="text-gray-400 hover:text-white"><X size={20} /></button>

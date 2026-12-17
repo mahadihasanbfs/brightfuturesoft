@@ -30,11 +30,15 @@ const JobPost = () => {
                   method: 'POST',
                   headers: {
                         'content-type': 'application/json',
-                        'author': 'bright_future_soft'
+                        'author': 'bright_future_soft',
+                        'Authorization': `Bearer ${localStorage.getItem('token')}`,
                   },
                   body: JSON.stringify(jobData),
             })
-                  .then((res) => res.json())
+                  .then(async (res) => {
+                        const d = await res.json().catch(() => ({}));
+                        if (!res.ok || d.success === false) throw new Error(d.message || 'Could not publish the job post');
+                  })
                   .then(() => {
                         Swal.fire('Job Post Publish Successfully', ' ', 'success')
                         form.reset()

@@ -1,13 +1,14 @@
 import { useEffect, useState } from 'react';
 import { useInfiniteQuery, useQuery, useQueryClient } from '@tanstack/react-query';
-import { useSearchParams } from 'react-router-dom';
+import { useLocation, useSearchParams } from 'react-router-dom';
 import Swal from 'sweetalert2';
-import { Inbox, Send, Star, FileText, Trash2, ShieldAlert, Pencil, RefreshCw, Search, Mail as MailIcon, Unplug, Settings, Mails, CheckCheck, MailOpen, Check, X as XIcon } from 'lucide-react';
+import { Inbox, Send, Star, FileText, Trash2, ShieldAlert, Pencil, RefreshCw, Search, Mail as MailIcon, Unplug, Settings, Mails, CheckCheck, MailOpen, Check, Clock, X as XIcon } from 'lucide-react';
 import { base_url } from '../../../layout/Title';
 import { mail, parseAddress } from './mailApi';
 import Avatar from './Avatar';
 import MessageView from './MessageView';
 import ComposeModal from './ComposeModal';
+import ScheduledMail from './ScheduledMail';
 import SendSettingsModal from './SendSettingsModal';
 import { confirmDialog } from '../../../Hook/confirmDialog';
 
@@ -121,14 +122,22 @@ export default function WebMail() {
       const [search, setSearch] = useState('');
       const [q, setQ] = useState('');
       const [selected, setSelected] = useState(null);
-      const [compose, setCompose] = useState(null);
+      // Another page (e.g. Contact Messages) can open this one with a draft ready to edit.
+      const location = useLocation();
+      const [compose, setCompose] = useState(() => location.state?.compose || null);
       const [view, setView] = useState('unread'); // unread | all (inbox and All mail only)
       const [checked, setChecked] = useState([]);
       const [marking, setMarking] = useState(false);
       const [showSettings, setShowSettings] = useState(false);
+      const [showScheduled, setShowScheduled] = useState(false);
 
       const { data: status, isLoading: statusLoading, error: statusError } = useQuery({ queryKey: ['gmail-status'], queryFn: mail.status });
       const connected = Boolean(status?.connected);
+
+      // Drop the handed-over draft from history so a refresh does not reopen it.
+      useEffect(() => {
+            if (location.state?.compose) setParams(params, { replace: true, state: null });
+      }, [location.state, params, setParams]);
 
       // Result of the Google redirect.
       useEffect(() => {
@@ -239,6 +248,7 @@ export default function WebMail() {
                                           {id === 'inbox' && unread?.inbox > 0 && <span className="rounded-full bg-[#0A65B4] px-2 py-0.5 text-xs font-semibold text-white">{unread.inbox > 999 ? '999+' : unread.inbox}</span>}
                                     </button>
                               ))}
+                              <button onClick={() => setShowScheduled(true)} className="ml-folder flex w-full items-center gap-3 px-3 py-2.5 text-sm"><Clock size={17} /> Scheduled</button>
                         </nav>
                         <div className="mt-auto border-t border-gray-800 pt-4 text-xs text-gray-500">
                               <p className="truncate font-medium text-gray-300" title={status?.sendFrom}>{status?.sendFrom}</p>
@@ -253,7 +263,8 @@ export default function WebMail() {
                               <select value={folder} onChange={(e) => changeFolder(e.target.value)} className="rounded-lg border border-gray-700 bg-gray-800 px-2 py-2 text-sm">
                                     {FOLDERS.map((f) => <option key={f.id} value={f.id}>{f.label}</option>)}
                               </select>
-                              <button onClick={() => setShowSettings(true)} title="Sending settings" aria-label="Sending settings" className="ml-auto rounded-lg border border-gray-700 p-2 text-gray-300"><Settings size={16} /></button>
+                              <button onClick={() => setShowScheduled(true)} title="Scheduled messages" aria-label="Scheduled messages" className="ml-auto rounded-lg border border-gray-700 p-2 text-gray-300"><Clock size={16} /></button>
+                              <button onClick={() => setShowSettings(true)} title="Sending settings" aria-label="Sending settings" className="rounded-lg border border-gray-700 p-2 text-gray-300"><Settings size={16} /></button>
                               <button onClick={() => setCompose({})} className="inline-flex items-center gap-2 rounded-lg bg-blue-600 px-3 py-2 text-sm font-medium"><Pencil size={14} /> Compose</button>
                         </div>
                         <form onSubmit={(e) => { e.preventDefault(); setQ(search.trim()); setSelected(null); }} className="flex gap-2 border-b border-gray-800 p-3">
@@ -371,7 +382,8 @@ export default function WebMail() {
                         )}
                   </section>
 
-                  {compose && <ComposeModal initial={compose} fromEmail={status?.sendFrom} sendConfigured={status?.sendConfigured} onOpenSettings={() => setShowSettings(true)} onClose={() => setCompose(null)} onSent={() => { setCompose(null); refreshLists(); Swal.fire({ icon: 'success', title: 'Sent', timer: 1200, showConfirmButton: false }); }} />}
+                  {showScheduled && <ScheduledMail onClose={() => setShowScheduled(false)} />}
+                  {compose && <ComposeModal initial={compose} fromEmail={status?.sendFrom} sendConfigured={status?.sendConfigured} onOpenSettings={() => setShowSettings(true)} onClose={() => setCompose(null)} onSent={(scheduledAt) => { setCompose(null); refreshLists(); qc.invalidateQueries({ queryKey: ['mail-scheduled'] }); Swal.fire({ icon: 'success', title: scheduledAt ? 'Scheduled' : 'Sent', text: scheduledAt?.toLocaleString(), timer: 1800, showConfirmButton: false }); }} />}
 
                   {showSettings && <SendSettingsModal onClose={() => setShowSettings(false)} onChanged={() => qc.invalidateQueries({ queryKey: ['gmail-status'] })} />}
             </main>

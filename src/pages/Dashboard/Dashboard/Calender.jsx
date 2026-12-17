@@ -72,6 +72,7 @@ export default function CalendarPage() {
                         headers: {
                               "content-type": "application/json",
                               author: "bright_future_soft",
+                              Authorization: `Bearer ${localStorage.getItem("token")}`,
                         },
                         method: "GET",
                   })

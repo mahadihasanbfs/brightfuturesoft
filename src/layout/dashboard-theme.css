@@ -402,3 +402,14 @@
 
 /* App shell: keep the top bar below the phone status bar / notch */
 .dash-topbar { height: calc(4rem + env(safe-area-inset-top)) !important; padding-top: env(safe-area-inset-top); }
+
+/* Modal backdrops written as bg-gray-900/95 or bg-gray-950/95: dim the light page instead of staying near-black. */
+.dash-light [class~="bg-gray-900/95"], .dash-light [class~="bg-gray-950/95"] { background-color: rgba(20,34,53,.45) !important }
+
+/* No bright lines: older pages use solid grey borders, and the text editor draws white ones. */
+.dash-root:not(.dash-light) :is([class~="border-gray-400"], [class~="border-gray-500"], [class~="border-gray-600"], [class~="border-white"]):not(:focus, :focus-within) { border-color: rgb(148 163 184 / 22%) !important; }
+/* Jodit paints every line (borders, separators, the toolbar rule) from this one variable. */
+.dash-root.dash-root :is(.jodit, .jodit-container) { --jd-color-border: rgb(148 163 184 / 22%); --jd-color-border-light: rgb(148 163 184 / 22%); }
+.dash-root.dash-light :is(.jodit, .jodit-container) { --jd-color-border: #e1e7ee; --jd-color-border-light: #e1e7ee; }
+/* The rule under the toolbar is a near-white block of its own. */
+.dash-root.dash-root .jodit-toolbar-editor-collection::after { background-color: var(--jd-color-border) !important; }

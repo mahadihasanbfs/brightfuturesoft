@@ -1,22 +1,22 @@
-import JoditEditor from "jodit-react";
-import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { AlertCircle, ArrowRight, Calendar, CheckCircle2, ChevronDown, Clock, MessageSquare, MoreHorizontal, Plus, Trash2, X, User } from "lucide-react";
+import { AlertCircle, ArrowLeft, ArrowRight, Bug, Calendar, CheckCircle2, ChevronDown, ChevronRight, FileText, Sparkles, Clock, MessageSquare, MoreHorizontal, Plus, Trash2, X, User } from "lucide-react";
 import { base_url } from "../../../layout/Title";
 import uploadImage from "../../../Hook/ImageUpload";
 import TaskDetailsModal from "./TaskDetailsModal";
+import NewTaskForm from "./NewTaskForm";
 
-function Modal({ open, onClose, children }) {
+function Modal({ open, onClose, children, small = false }) {
       if (!open) return null;
 
       return (
             <div className="fixed inset-0 z-50 text-white">
                   <div
-                        className="absolute inset-0 bg-black/70 backdrop-blur-md"
+                        className="dm-overlay absolute inset-0 bg-black/70 backdrop-blur-md"
                         onClick={onClose}
                   />
-                  <div className="absolute inset-0 flex items-center justify-center p-4">
-                        <div className="w-full max-w-6xl rounded-2xl bg-gradient-to-b from-slate-900 to-slate-950 shadow-2xl overflow-hidden border border-slate-800/50 max-h-[90vh] overflow-y-auto">
+                  <div className="dm-wrap pointer-events-none absolute inset-0 flex items-center justify-center p-4">
+                        <div className={`dm-panel pointer-events-auto w-full ${small ? "max-w-md" : "max-w-6xl"} rounded-2xl bg-gradient-to-b from-slate-900 to-slate-950 shadow-2xl overflow-hidden border border-slate-800/50 max-h-[90vh] overflow-y-auto`}>
                               {children}
                         </div>
                   </div>
@@ -53,143 +53,6 @@ function IconX() {
       );
 }
 
-function IconBack() {
-      return (
-            <svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor" className="text-slate-300" aria-hidden="true">
-                  <path d="M7.25 12.5a.75.75 0 0 1 0-1.06L10.69 8 7.25 4.56A.75.75 0 1 1 8.31 3.5l4 4a.75.75 0 0 1 0 1.06l-4 4a.75.75 0 0 1-1.06 0Z" />
-                  <path d="M3 8a.75.75 0 0 1 .75-.75h7.5a.75.75 0 0 1 0 1.5h-7.5A.75.75 0 0 1 3 8Z" />
-            </svg>
-      );
-}
-
-function IconPaperclip() {
-      return (
-            <svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor" className="text-slate-400" aria-hidden="true">
-                  <path d="M4.5 7.75V11a3.5 3.5 0 0 0 7 0V4.75a2.25 2.25 0 0 0-4.5 0V11a1 1 0 1 0 2 0V6.25a.75.75 0 0 1 1.5 0V11a2.5 2.5 0 0 1-5 0V4.75a3.75 3.75 0 0 1 7.5 0V11a5 5 0 0 1-10 0V7.75a.75.75 0 0 1 1.5 0Z" />
-            </svg>
-      );
-}
-
-function ChipDropdown({
-      leftIcon,
-      label,
-      valueText,
-      open,
-      setOpen,
-      children,
-}) {
-      const wrapperRef = useRef(null);
-      const buttonRef = useRef(null);
-      const dropdownRef = useRef(null);
-      const [position, setPosition] = useState("bottom");
-
-      /* ---------------- Auto Position ---------------- */
-      useLayoutEffect(() => {
-            if (!open) return;
-
-            function updatePosition() {
-                  const buttonRect = buttonRef.current?.getBoundingClientRect();
-                  const dropdownRect = dropdownRef.current?.getBoundingClientRect();
-
-                  if (!buttonRect || !dropdownRect) return;
-
-                  const spaceBelow = window.innerHeight - buttonRect.bottom;
-                  const spaceAbove = buttonRect.top;
-
-                  if (spaceBelow < dropdownRect.height && spaceAbove > dropdownRect.height) {
-                        setPosition("top");
-                  } else {
-                        setPosition("bottom");
-                  }
-            }
-
-            updatePosition();
-            window.addEventListener("resize", updatePosition);
-            window.addEventListener("scroll", updatePosition);
-
-            return () => {
-                  window.removeEventListener("resize", updatePosition);
-                  window.removeEventListener("scroll", updatePosition);
-            };
-      }, [open]);
-
-      /* ---------------- Outside Click Close ---------------- */
-      useEffect(() => {
-            if (!open) return;
-
-            function handleClickOutside(e) {
-                  if (wrapperRef.current && !wrapperRef.current.contains(e.target)) {
-                        setOpen(false);
-                  }
-            }
-
-            document.addEventListener("mousedown", handleClickOutside);
-
-            return () => {
-                  document.removeEventListener("mousedown", handleClickOutside);
-            };
-      }, [open, setOpen]);
-
-      return (
-            <div ref={wrapperRef} className="relative">
-                  <button
-                        ref={buttonRef}
-                        type="button"
-                        onClick={(e) => {
-                              e.stopPropagation();
-                              setOpen((v) => !v);
-                        }}
-                        className="inline-flex items-center gap-2 h-9 px-4 rounded-lg
-                        bg-slate-800/50 border border-slate-700/50
-                        text-slate-200 text-sm font-medium
-                        hover:bg-slate-800 hover:border-slate-600 transition-all duration-200"
-                  >
-                        <span className="text-slate-400">{leftIcon}</span>
-                        <span>
-                              {label}
-                              {valueText && (
-                                    <span className="font-normal text-slate-400 ml-1">
-                                          : {valueText}
-                                    </span>
-                              )}
-                        </span>
-                        <IconChevronDown />
-                  </button>
-
-                  {open && (
-                        <div
-                              ref={dropdownRef}
-                              className={`absolute z-50 w-96 rounded-xl
-                              border border-slate-700/50 bg-slate-900
-                              shadow-2xl overflow-hidden
-                              ${position === "bottom"
-                                          ? "mt-2 top-full"
-                                          : "mb-2 bottom-full"
-                                    }`}
-                        >
-                              {children}
-                        </div>
-                  )}
-            </div>
-      );
-}
-
-function DropdownHeader({ title, onClose }) {
-      return (
-            <div className="flex items-center justify-between px-4 py-3 border-b border-slate-800 bg-slate-900/50">
-                  <div className="text-sm font-semibold text-slate-200">{title}</div>
-                  <button
-                        type="button"
-                        onClick={onClose}
-                        className="p-1.5 rounded-lg hover:bg-slate-800 transition-colors"
-                        aria-label="Close"
-                  >
-                        <IconX />
-                  </button>
-            </div>
-      );
-}
-
 function PriorityBadge({ priority }) {
       const config = {
             low: { label: "Low", color: "bg-cyan-500/10 text-cyan-400 border-cyan-500/20", icon: Clock },
@@ -209,37 +72,6 @@ function PriorityBadge({ priority }) {
       );
 }
 
-function DropdownList({ children }) {
-      return <div className="max-h-72 overflow-auto p-2">{children}</div>;
-}
-
-function DropdownItem({ active, onClick, children, right }) {
-      return (
-            <button
-                  type="button"
-                  onClick={onClick}
-                  className={`w-full text-left px-3 py-2.5 rounded-lg text-sm transition-all duration-150
-        ${active
-                              ? "bg-blue-500/20 text-slate-100 border border-blue-500/30"
-                              : "text-slate-300 hover:bg-slate-800/70 border border-transparent"
-                        }`}
-            >
-                  <div className="flex items-center justify-between gap-2">
-                        <div className="truncate">{children}</div>
-                        {right ? <div>{right}</div> : null}
-                  </div>
-            </button>
-      );
-}
-
-function LevelPill({ label, colorClass }) {
-      return (
-            <span className={`text-xs px-2.5 py-1 rounded-lg border font-medium whitespace-nowrap ${colorClass}`}>
-                  {label}
-            </span>
-      );
-}
-
 function TaskManagement() {
       const [draggedId, setDraggedId] = useState(null);
       const [dragOverColumn, setDragOverColumn] = useState(null);
@@ -254,15 +86,10 @@ function TaskManagement() {
       const [selectedAssignees, setSelectedAssignees] = useState([]);
       const [selectedLabels, setSelectedLabels] = useState([]);
 
-      const [assigneeOpen, setAssigneeOpen] = useState(false);
-      const [labelOpen, setLabelOpen] = useState(false);
-      const [issueTypeOpen, setIssueTypeOpen] = useState(false);
-      const [priorityOpen, setPriorityOpen] = useState(false);
 
       const [labelSearch, setLabelSearch] = useState("");
       const [customLabels, setCustomLabels] = useState([]);
       const [imageFiles, setImageFiles] = useState([]);
-      const imageInputRef = useRef(null);
       const [createMore, setCreateMore] = useState(false);
       const [saving, setSaving] = useState(false);
 
@@ -274,7 +101,6 @@ function TaskManagement() {
       const [assigneeFilter, setAssigneeFilter] = useState("all");
       const [colLimit, setColLimit] = useState({}); // cards shown per column; the rest load on request
       const PAGE = 25;
-      const editorRef = useRef(null);
 
       const COLUMNS = useMemo(
             () => [
@@ -347,18 +173,6 @@ function TaskManagement() {
             return Array.from(map.values());
       }, [DEFAULT_LABELS, customLabels]);
 
-      const filteredLabels = useMemo(() => {
-            const q = labelSearch.trim().toLowerCase();
-            if (!q) return ALL_LABELS;
-            return ALL_LABELS.filter((l) => String(l.name).toLowerCase().includes(q));
-      }, [ALL_LABELS, labelSearch]);
-
-      const labelExactExists = useMemo(() => {
-            const q = labelSearch.trim().toLowerCase();
-            if (!q) return true;
-            return ALL_LABELS.some((l) => String(l.name).toLowerCase() === q);
-      }, [ALL_LABELS, labelSearch]);
-
       const createLabelFromSearch = () => {
             const name = labelSearch.trim();
             if (!name) return;
@@ -428,13 +242,6 @@ function TaskManagement() {
             return map;
       }, [tasks, COLUMNS, search, priorityFilter, assigneeFilter]);
 
-      const closeAllDropdowns = () => {
-            setAssigneeOpen(false);
-            setLabelOpen(false);
-            setIssueTypeOpen(false);
-            setPriorityOpen(false);
-      };
-
       const closeAddModal = () => {
             setAddModalOpen(false);
             setAddColumnId(null);
@@ -448,7 +255,6 @@ function TaskManagement() {
             setPriority("medium");
             setImageFiles([]);
             setCreateMore(false);
-            closeAllDropdowns();
       };
 
       const openAddModal = (columnId) => {
@@ -464,13 +270,11 @@ function TaskManagement() {
             setPriority("medium");
             setImageFiles([]);
             setCreateMore(false);
-            closeAllDropdowns();
       };
 
       const goToStep2WithTemplate = (type) => {
             setIssueType(type);
             setAddStep(2);
-            closeAllDropdowns();
       };
 
       const toggleAssignee = (id) => {
@@ -489,15 +293,13 @@ function TaskManagement() {
             e.target.value = "";
       };
 
-      console.log(imageFiles);
-
-
-
       const addTask = async (e) => {
             e.preventDefault();
             const form = e.target;
             const title = (form.title?.value || "").trim();
-            const description = (form.description?.value || "").trim() || String(newDescription || "");
+            // Typed as plain text, stored as HTML like before.
+            const text = newDescription.trim().replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
+            const description = text && `<p>${text.replace(/\n/g, "<br>")}</p>`;
 
             if (!title) return;
 
@@ -552,7 +354,6 @@ function TaskManagement() {
                               setLabelSearch("");
                               setPriority("medium");
                               setImageFiles([]);
-                              closeAllDropdowns();
                         } else {
                               closeAddModal();
                         }
@@ -624,7 +425,6 @@ function TaskManagement() {
             setViewModalOpen(false);
       };
 
-      const priorityCfg = PRIORITIES.find((p) => p.id === priority);
       // The open task always reflects the latest server data (new comments, history, status).
       const liveSelected = selectedTask ? tasks.find((t) => t.id === selectedTask.id) : null;
 
@@ -793,7 +593,7 @@ function TaskManagement() {
                         </div>
                   </div>
 
-                  <Modal open={addModalOpen} onClose={closeAddModal}>
+                  <Modal open={addModalOpen} onClose={closeAddModal} small={addStep === 1}>
                         <div className="flex items-center justify-between px-6 py-4 border-b border-slate-800">
                               <div className="flex items-center gap-3 min-w-0">
                                     {addStep === 2 ? (
@@ -803,12 +603,12 @@ function TaskManagement() {
                                                 className="p-2 rounded-lg hover:bg-slate-800 border border-transparent hover:border-slate-700 transition-all"
                                                 title="Back"
                                           >
-                                                <IconBack />
+                                                <ArrowLeft size={18} />
                                           </button>
                                     ) : null}
                                     <div className="min-w-0">
                                           <div className="text-base font-bold text-slate-100 truncate">
-                                                {addStep === 1 ? "Create New Task" : `New ${issueType || ""} task`}
+                                                New task
                                           </div>
                                     </div>
                               </div>
@@ -822,304 +622,39 @@ function TaskManagement() {
                               </button>
                         </div>
 
-                        <div className="p-6" onMouseDown={closeAllDropdowns}>
+                        <div className="p-6">
                               {addStep === 1 ? (
-                                    <div className="space-y-3">
+                                    <ul className="-mx-3 -my-3">
                                           {[
-                                                { id: "bug", title: "Bug report", desc: "Report a problem or issue", icon: "🐛" },
-                                                { id: "feature", title: "Feature request", desc: "Suggest a new feature or improvement", icon: "✨" },
-                                                { id: "blank", title: "Blank task", desc: "Start from scratch", icon: "📝" },
+                                                { id: "bug", title: "Bug report", desc: "Something is broken", Icon: Bug, tint: "bg-rose-500/15 text-rose-400" },
+                                                { id: "feature", title: "Feature request", desc: "An idea or improvement", Icon: Sparkles, tint: "bg-violet-500/15 text-violet-400" },
+                                                { id: "blank", title: "Blank task", desc: "Start from scratch", Icon: FileText, tint: "bg-blue-500/15 text-blue-400" },
                                           ].map((t) => (
-                                                <button
-                                                      key={t.id}
-                                                      onClick={() => goToStep2WithTemplate(t.id)}
-                                                      className="w-full text-left border border-slate-800 rounded-xl px-5 py-4 hover:bg-slate-800/50 hover:border-slate-700 transition-all duration-200 group"
-                                                >
-                                                      <div className="flex items-center gap-3">
-                                                            <span className="text-2xl">{t.icon}</span>
-                                                            <div>
-                                                                  <div className="font-semibold text-slate-100 group-hover:text-white">{t.title}</div>
-                                                                  <div className="text-sm text-slate-400">{t.desc}</div>
-                                                            </div>
-                                                      </div>
-                                                </button>
+                                                <li key={t.id}>
+                                                      <button type="button" onClick={() => goToStep2WithTemplate(t.id)} className="group flex w-full items-center gap-4 rounded-xl px-3 py-3 text-left transition hover:bg-slate-500/10 active:bg-slate-500/20">
+                                                            <span className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-full ${t.tint}`}><t.Icon size={20} aria-hidden="true" /></span>
+                                                            <span className="min-w-0 flex-1">
+                                                                  <span className="block font-semibold text-slate-100">{t.title}</span>
+                                                                  <span className="block text-sm text-slate-400">{t.desc}</span>
+                                                            </span>
+                                                            <ChevronRight size={18} aria-hidden="true" className="text-slate-500 transition group-hover:translate-x-0.5" />
+                                                      </button>
+                                                </li>
                                           ))}
-                                    </div>
+                                    </ul>
                               ) : (
-                                    <form onSubmit={addTask} className="space-y-5" onMouseDown={(e) => e.stopPropagation()}>
-                                          <div>
-                                                <label className="block text-sm font-semibold text-slate-200 mb-2">
-                                                      Title <span className="text-rose-400">*</span>
-                                                </label>
-                                                <input
-                                                      name="title"
-                                                      placeholder="Enter task title..."
-                                                      className="w-full h-10 px-4 rounded-lg bg-slate-900 border border-slate-700 text-slate-100
-                             placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-blue-500/50 focus:border-blue-500 transition-all"
-                                                />
-                                          </div>
-
-                                          <div>
-                                                <label className="block text-sm font-semibold text-slate-200 mb-2">
-                                                      Description
-                                                </label>
-                                                <div className="rounded-lg border border-slate-700 overflow-hidden bg-slate-900">
-                                                      <JoditEditor
-                                                            ref={editorRef}
-                                                            name="description"
-                                                            config={{
-                                                                  theme: "dark",
-                                                                  height: 260,
-                                                                  toolbarSticky: false,
-                                                                  toolbarAdaptive: false,
-                                                                  toolbarButtonSize: "small",
-                                                                  buttons: ["bold", "italic", "underline", "|", "ul", "ol", "|", "link", "|", "undo", "redo"],
-                                                                  uploader: { insertImageAsBase64URI: true },
-                                                                  placeholder: "Describe the task...",
-                                                            }}
-                                                      />
-                                                      <div className="flex items-center justify-between px-4 py-2.5 border-t border-slate-800 bg-slate-900/50">
-                                                            <button
-                                                                  type="button"
-                                                                  onClick={() => imageInputRef.current?.click()}
-                                                                  className="inline-flex items-center gap-2 text-sm text-slate-400 hover:text-slate-300 transition-colors"
-                                                            >
-                                                                  <IconPaperclip />
-                                                                  Attach files
-                                                            </button>
-                                                            <input
-                                                                  ref={imageInputRef}
-                                                                  name="img_url"
-                                                                  type="file"
-                                                                  multiple
-                                                                  className="hidden"
-                                                                  onChange={handleImagesPick}
-                                                            />
-                                                      </div>
-                                                </div>
-
-                                                {imageFiles.length > 0 && (
-                                                      <div className="mt-3 space-y-2">
-                                                            {imageFiles.map((f, idx) => (
-                                                                  <div
-                                                                        key={`${f.name}-${idx}`}
-                                                                        className="flex items-center justify-between gap-2 px-4 py-2.5 rounded-lg border border-slate-800 bg-slate-900/50"
-                                                                  >
-                                                                        <div className="min-w-0 flex-1">
-                                                                              <div className="text-sm text-slate-200 truncate">{f.name}</div>
-                                                                              <div className="text-xs text-slate-500">
-                                                                                    {(f.size / 1024).toFixed(1)} KB
-                                                                              </div>
-                                                                        </div>
-                                                                        <button
-                                                                              type="button"
-                                                                              onClick={() => setImageFiles((prev) => prev.filter((_, i) => i !== idx))}
-                                                                              className="p-1.5 rounded-lg hover:bg-slate-800 transition-colors"
-                                                                              title="Remove"
-                                                                        >
-                                                                              <IconX />
-                                                                        </button>
-                                                                  </div>
-                                                            ))}
-                                                      </div>
-                                                )}
-                                          </div>
-
-                                          <div className="flex flex-wrap gap-2">
-                                                <ChipDropdown
-                                                      leftIcon={<User size={16} />}
-                                                      label="Assignee"
-                                                      valueText={selectedAssignees.length ? `${selectedAssignees.length} selected` : ""}
-                                                      open={assigneeOpen}
-                                                      setOpen={(v) => {
-                                                            setAssigneeOpen(v);
-                                                            setLabelOpen(false);
-                                                            setIssueTypeOpen(false);
-                                                            setPriorityOpen(false);
-                                                      }}
-                                                >
-                                                      <DropdownHeader title="Assignees" onClose={() => setAssigneeOpen(false)} />
-                                                      <DropdownList>
-                                                            {TEAM_MEMBERS.length ? (
-                                                                  TEAM_MEMBERS.map((m) => {
-                                                                        const active = selectedAssignees.includes(m.id);
-                                                                        return (
-                                                                              <DropdownItem
-                                                                                    key={m.id}
-                                                                                    active={active}
-                                                                                    onClick={() => toggleAssignee(m.id)}
-                                                                                    right={active ? <CheckCircle2 size={16} className="text-blue-400" /> : null}
-                                                                              >
-                                                                                    <div className="flex items-center gap-2.5">
-                                                                                          <div className="h-7 w-7 rounded-full bg-slate-700 overflow-hidden flex items-center justify-center text-xs font-semibold text-slate-200">
-                                                                                                {m.avatar ? (
-                                                                                                      <img src={m.avatar} alt={m.name} className="h-full w-full object-cover" />
-                                                                                                ) : (
-                                                                                                      String(m.name || "U").slice(0, 2).toUpperCase()
-                                                                                                )}
-                                                                                          </div>
-                                                                                          <div className="min-w-0">
-                                                                                                <div className="truncate font-medium">{m.name}</div>
-                                                                                                <div className="text-xs text-slate-500 truncate">{m.email}</div>
-                                                                                          </div>
-                                                                                    </div>
-                                                                              </DropdownItem>
-                                                                        );
-                                                                  })
-                                                            ) : (
-                                                                  <div className="p-3 text-sm text-slate-500">No users found.</div>
-                                                            )}
-                                                      </DropdownList>
-                                                </ChipDropdown>
-
-                                                <ChipDropdown
-                                                      leftIcon="🏷️"
-                                                      label="Label"
-                                                      valueText={selectedLabels.length ? `${selectedLabels.length} selected` : ""}
-                                                      open={labelOpen}
-                                                      setOpen={(v) => {
-                                                            setLabelOpen(v);
-                                                            setAssigneeOpen(false);
-                                                            setIssueTypeOpen(false);
-                                                            setPriorityOpen(false);
-                                                      }}
-                                                >
-                                                      <DropdownHeader title="Labels" onClose={() => setLabelOpen(false)} />
-                                                      <div className="p-3 border-b border-slate-800 bg-slate-900/50">
-                                                            <input
-                                                                  value={labelSearch}
-                                                                  onChange={(e) => setLabelSearch(e.target.value)}
-                                                                  placeholder="Search or create labels..."
-                                                                  className="w-full h-9 px-3 rounded-lg bg-slate-900 border border-slate-700 text-slate-100 placeholder-slate-500
-                                 focus:outline-none focus:ring-2 focus:ring-blue-500/50 transition-all"
-                                                            />
-                                                            {!labelExactExists && labelSearch.trim() ? (
-                                                                  <button
-                                                                        type="button"
-                                                                        onClick={createLabelFromSearch}
-                                                                        className="mt-2 w-full h-9 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-sm font-semibold transition-all"
-                                                                  >
-                                                                        Create "{labelSearch.trim()}"
-                                                                  </button>
-                                                            ) : null}
-                                                      </div>
-                                                      <DropdownList>
-                                                            {filteredLabels.length ? (
-                                                                  filteredLabels.map((l) => (
-                                                                        <DropdownItem
-                                                                              key={l.id}
-                                                                              active={selectedLabels.includes(l.id)}
-                                                                              onClick={() => toggleLabel(l.id)}
-                                                                              right={selectedLabels.includes(l.id) ? <CheckCircle2 size={16} className="text-blue-400" /> : null}
-                                                                        >
-                                                                              {l.name}
-                                                                        </DropdownItem>
-                                                                  ))
-                                                            ) : (
-                                                                  <div className="p-3 text-sm text-slate-500">No matching labels.</div>
-                                                            )}
-                                                      </DropdownList>
-                                                </ChipDropdown>
-
-                                                <ChipDropdown
-                                                      leftIcon="⭕"
-                                                      label="Type"
-                                                      valueText={issueType || ""}
-                                                      open={issueTypeOpen}
-                                                      setOpen={(v) => {
-                                                            setIssueTypeOpen(v);
-                                                            setAssigneeOpen(false);
-                                                            setLabelOpen(false);
-                                                            setPriorityOpen(false);
-                                                      }}
-                                                >
-                                                      <DropdownHeader title="Task Type" onClose={() => setIssueTypeOpen(false)} />
-                                                      <DropdownList>
-                                                            {["bug", "feature", "blank"].map((t) => (
-                                                                  <DropdownItem
-                                                                        key={t}
-                                                                        active={issueType === t}
-                                                                        onClick={() => {
-                                                                              setIssueType(t);
-                                                                              setIssueTypeOpen(false);
-                                                                        }}
-                                                                  >
-                                                                        {t}
-                                                                  </DropdownItem>
-                                                            ))}
-                                                      </DropdownList>
-                                                </ChipDropdown>
-
-                                                <ChipDropdown
-                                                      leftIcon="⚡"
-                                                      label="Priority"
-                                                      valueText={priorityCfg?.label || priority}
-                                                      open={priorityOpen}
-                                                      setOpen={(v) => {
-                                                            setPriorityOpen(v);
-                                                            setAssigneeOpen(false);
-                                                            setLabelOpen(false);
-                                                            setIssueTypeOpen(false);
-                                                      }}
-                                                >
-                                                      <DropdownHeader title="Priority" onClose={() => setPriorityOpen(false)} />
-                                                      <DropdownList>
-                                                            {PRIORITIES.map((p) => (
-                                                                  <DropdownItem
-                                                                        key={p.id}
-                                                                        active={priority === p.id}
-                                                                        onClick={() => {
-                                                                              setPriority(p.id);
-                                                                              setPriorityOpen(false);
-                                                                        }}
-                                                                        right={<LevelPill label={p.label} colorClass={p.color} />}
-                                                                  >
-                                                                        {p.label}
-                                                                  </DropdownItem>
-                                                            ))}
-                                                      </DropdownList>
-                                                </ChipDropdown>
-                                          </div>
-
-                                          <div>
-                                                <label className="block text-sm font-semibold text-slate-200 mb-2">
-                                                      Deadline
-                                                </label>
-                                                <input
-                                                      type="date"
-                                                      value={deadline}
-                                                      onChange={(e) => setDeadline(e.target.value)}
-                                                      className="w-full h-10 px-4 rounded-lg bg-slate-900 border border-slate-700 text-slate-100
-                               focus:outline-none focus:ring-2 focus:ring-blue-500/50 focus:border-blue-500 transition-all"
-                                                />
-                                          </div>
-
-                                          <div className="flex items-center justify-end pt-4 border-t border-slate-800">
-
-
-                                                <div className="flex items-center gap-3">
-                                                      <button
-                                                            type="button"
-                                                            onClick={closeAddModal}
-                                                            className="h-10 px-5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 text-sm font-semibold transition-all"
-                                                      >
-                                                            Cancel
-                                                      </button>
-                                                      <button
-                                                            type="submit"
-                                                            disabled={saving}
-                                                            className="h-10 px-5 rounded-lg bg-blue-600 hover:bg-blue-500 disabled:bg-slate-700
-                               text-white text-sm font-semibold transition-all shadow-lg shadow-blue-900/30"
-                                                      >
-                                                            {saving ? "Creating..." : "Create Task"}
-                                                      </button>
-                                                </div>
-                                          </div>
-
-                                          <input type="hidden" name="assignees" value={JSON.stringify(selectedAssignees)} readOnly />
-                                          <input type="hidden" name="labels" value={JSON.stringify(selectedLabels)} readOnly />
-                                          <input type="hidden" name="priority" value={priority} readOnly />
-                                    </form>
+                                    <div onMouseDown={(e) => e.stopPropagation()}>
+                                          <NewTaskForm
+                                                onSubmit={addTask} onCancel={closeAddModal} saving={saving}
+                                                type={issueType} setType={setIssueType} priority={priority} setPriority={setPriority}
+                                                members={TEAM_MEMBERS} assignees={selectedAssignees} toggleAssignee={toggleAssignee}
+                                                labels={ALL_LABELS} selectedLabels={selectedLabels} toggleLabel={toggleLabel}
+                                                newLabel={labelSearch} setNewLabel={setLabelSearch} addLabel={createLabelFromSearch}
+                                                deadline={deadline} setDeadline={setDeadline}
+                                                description={newDescription} setDescription={setNewDescription}
+                                                files={imageFiles} pickFiles={handleImagesPick} removeFile={(idx) => setImageFiles((prev) => prev.filter((_, n) => n !== idx))}
+                                          />
+                                    </div>
                               )}
                         </div>
                   </Modal>

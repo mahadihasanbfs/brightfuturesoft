@@ -189,7 +189,8 @@ const Blog = () => {
       // Featured first article (when no active search/category filter)
       const featuredArticle = useMemo(() => {
             if (searchTerm === "" && selectedCategory === "all" && filteredBlogs.length > 0) {
-                  return filteredBlogs[0];
+                  // The one switched on in Blog Management, otherwise the first.
+                  return filteredBlogs.find(b => b.featured) || filteredBlogs[0];
             }
             return null;
       }, [filteredBlogs, searchTerm, selectedCategory]);
@@ -197,7 +198,7 @@ const Blog = () => {
       // Remaining articles for the grid
       const gridArticles = useMemo(() => {
             if (featuredArticle) {
-                  return filteredBlogs.slice(1);
+                  return filteredBlogs.filter(b => b !== featuredArticle);
             }
             return filteredBlogs;
       }, [filteredBlogs, featuredArticle]);

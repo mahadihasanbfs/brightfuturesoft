@@ -1,8 +1,9 @@
 import { useMemo, useState } from 'react';
 import { useMutation } from '@tanstack/react-query';
-import { Camera } from 'lucide-react';
+import { BadgeCheck, Banknote, Building2, Camera, ChevronDown, Mail, MapPin, NotebookPen, Package, Phone, User } from 'lucide-react';
+import { DateField, TextField } from './fields';
 import uploadImage from '../../../Hook/ImageUpload';
-import { Field, Modal, btnGhost, btnPrimary, input, toastError } from '../Invoice/ui';
+import { Modal, btnGhost, btnPrimary, toastError } from '../Invoice/ui';
 import { api } from './api';
 import { SOURCES } from './constants';
 
@@ -15,6 +16,9 @@ export default function LeadForm({ lead, onClose, onSaved }) {
       const [file, setFile] = useState(null);
       const preview = useMemo(() => (file ? URL.createObjectURL(file) : lead?.cardImage || ''), [file, lead]);
       const set = (k) => (e) => setF((x) => ({ ...x, [k]: e.target.value }));
+      // Extra details stay folded on a new lead; an existing one opens them if any are filled in.
+      const [more, setMore] = useState(Boolean(lead && (lead.designation || lead.email || lead.address || lead.notes)));
+      const named = Boolean(f.company.trim() || f.contactName.trim());
       const save = useMutation({
             mutationFn: async () => {
                   let cardImage = lead?.cardImage || '';
@@ -29,44 +33,58 @@ export default function LeadForm({ lead, onClose, onSaved }) {
             onError: toastError,
       });
       return (
-            <Modal title={lead ? 'Edit lead' : 'New lead'} onClose={onClose} wide>
-                  <form onSubmit={(e) => { e.preventDefault(); save.mutate(); }} className="space-y-5">
-                        <div className="grid gap-5 md:grid-cols-3">
-                              <div>
-                                    <p className="mb-1.5 text-xs font-semibold uppercase tracking-wide text-gray-400">Visiting card</p>
-                                    <label className="group relative flex aspect-[16/10] cursor-pointer flex-col items-center justify-center overflow-hidden rounded-xl border-2 border-dashed border-white/15 text-center transition hover:border-blue-500/60">
-                                          {preview ? (
-                                                <>
-                                                      <img src={preview} alt="Visiting card" className="absolute inset-0 h-full w-full object-contain" />
-                                                      <span className="absolute inset-0 flex items-center justify-center bg-black/60 text-sm font-semibold opacity-0 transition group-hover:opacity-100">Replace photo</span>
-                                                </>
-                                          ) : (
-                                                <div className="px-3 text-sm text-gray-400"><Camera className="mx-auto mb-2" size={26} />Take or upload a photo of their card</div>
-                                          )}
-                                          <input type="file" accept="image/*" capture="environment" className="sr-only" onChange={(e) => setFile(e.target.files[0] || null)} />
-                                    </label>
+            <Modal className="sl-dialog" title={lead ? 'Edit lead' : 'New lead'} onClose={onClose}>
+                  <form onSubmit={(e) => { e.preventDefault(); if (named) save.mutate(); }} className="sl-leadform">
+                        <label className="sl-card-scan">
+                              {preview ? <img src={preview} alt="Visiting card" /> : <span aria-hidden="true"><Camera size={22} /></span>}
+                              <span>
+                                    <b>{preview ? 'Visiting card added' : 'Add visiting card'}</b>
+                                    <small>{preview ? 'Tap to replace the photo' : 'Take or upload a photo of their card'}</small>
+                              </span>
+                              <input type="file" accept="image/*" capture="environment" className="sr-only" onChange={(e) => setFile(e.target.files[0] || null)} />
+                        </label>
+
+                        <section>
+                              <h3>Who is it</h3>
+                              <TextField label="Company" icon={<Building2 size={18} />} value={f.company} onChange={set('company')} />
+                              <div className="sl-pair">
+                                    <TextField label="Contact person" icon={<User size={18} />} value={f.contactName} onChange={set('contactName')} />
+                                    <TextField label="Phone" icon={<Phone size={18} />} type="tel" value={f.phone} onChange={set('phone')} />
                               </div>
-                              <div className="grid gap-4 md:col-span-2 md:grid-cols-2">
-                                    <Field label="Company"><input className={input} value={f.company} onChange={set('company')} /></Field>
-                                    <Field label="Contact person"><input className={input} value={f.contactName} onChange={set('contactName')} /></Field>
-                                    <Field label="Their designation"><input className={input} value={f.designation} onChange={set('designation')} /></Field>
-                                    <Field label="Phone"><input className={input} value={f.phone} onChange={set('phone')} /></Field>
-                                    <Field label="Email"><input type="email" className={input} value={f.email} onChange={set('email')} /></Field>
-                                    <Field label="Source">
-                                          <select className={`${input} capitalize`} value={f.source} onChange={set('source')}>{SOURCES.map((s) => <option key={s}>{s}</option>)}</select>
-                                    </Field>
+                        </section>
+
+                        <section>
+                              <h3>Deal</h3>
+                              <TextField label="Product interested in" icon={<Package size={18} />} value={f.interest} onChange={set('interest')} />
+                              <div className="sl-pair">
+                                    <TextField label="Deal value (BDT)" icon={<Banknote size={18} />} inputMode="decimal" value={f.value} onChange={set('value')} />
+                                    <DateField label="Next follow-up" value={f.nextFollowUp} onChange={(nextFollowUp) => setF((x) => ({ ...x, nextFollowUp }))} />
                               </div>
-                        </div>
-                        <div className="grid gap-4 md:grid-cols-3">
-                              <Field label="Software / product interested in"><input className={input} value={f.interest} onChange={set('interest')} placeholder="e.g. POS, ERP, custom web app" /></Field>
-                              <Field label="Deal value (BDT)"><input inputMode="decimal" className={input} value={f.value} onChange={set('value')} /></Field>
-                              <Field label="Next follow-up"><input type="date" className={input} value={f.nextFollowUp} onChange={set('nextFollowUp')} /></Field>
-                        </div>
-                        <Field label="Address"><input className={input} value={f.address} onChange={set('address')} /></Field>
-                        <Field label="Notes"><textarea rows={3} className={input} value={f.notes} onChange={set('notes')} /></Field>
-                        <div className="flex justify-end gap-3">
+                        </section>
+
+                        <section>
+                              <h3 id="lead-source">How did you meet</h3>
+                              <div className="sl-source" role="group" aria-labelledby="lead-source">
+                                    {SOURCES.map((value) => <button key={value} type="button" className="sl-chip" aria-pressed={f.source === value} onClick={() => setF((x) => ({ ...x, source: value }))}>{value}</button>)}
+                              </div>
+                        </section>
+
+                        <button type="button" className="sl-more" aria-expanded={more} onClick={() => setMore((m) => !m)}><ChevronDown size={18} /> {more ? 'Fewer details' : 'Email, address and notes'}</button>
+                        {more && (
+                              <section>
+                                    <div className="sl-pair">
+                                          <TextField label="Their designation" icon={<BadgeCheck size={18} />} value={f.designation} onChange={set('designation')} />
+                                          <TextField label="Email" icon={<Mail size={18} />} type="email" value={f.email} onChange={set('email')} />
+                                    </div>
+                                    <TextField label="Address" icon={<MapPin size={18} />} value={f.address} onChange={set('address')} />
+                                    <TextField label="Notes" icon={<NotebookPen size={18} />} multiline value={f.notes} onChange={set('notes')} />
+                              </section>
+                        )}
+
+                        <div className="sl-actions flex items-center justify-end gap-3">
+                              {!named && <span className="sl-need">Enter a company or contact name</span>}
                               <button type="button" className={btnGhost} onClick={onClose}>Cancel</button>
-                              <button className={btnPrimary} disabled={save.isPending}>{save.isPending ? 'Saving…' : lead ? 'Save changes' : 'Add lead'}</button>
+                              <button className={btnPrimary} disabled={save.isPending || !named}>{save.isPending ? 'Saving…' : lead ? 'Save changes' : 'Add lead'}</button>
                         </div>
                   </form>
             </Modal>

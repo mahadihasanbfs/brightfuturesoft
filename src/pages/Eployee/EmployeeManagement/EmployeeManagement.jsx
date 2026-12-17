@@ -39,10 +39,10 @@ const Avatar = ({ name, image, size = 'h-14 w-14' }) =>
             <span className={`${size} flex shrink-0 items-center justify-center rounded-full bg-blue-600/30 text-lg font-semibold text-blue-200`}>{(name || '?').charAt(0).toUpperCase()}</span>
       );
 
-function EditModal({ employee, onClose, onSaved }) {
+function EditModal({ employee, people = [], onClose, onSaved }) {
       const [f, setF] = useState({
             name: employee.name || '', email: employee.email || '', designation: employee.designation || '', possition: employee.possition || '',
-            phone: employee.phone || '', linkedin: employee.linkedin || '', dob: employee.dob || '', salary: employee.salary || '', image: employee.image || '',
+            phone: employee.phone || '', linkedin: employee.linkedin || '', dob: employee.dob || '', salary: employee.salary || '', image: employee.image || '', managerId: employee.managerId || '',
       });
       const [file, setFile] = useState(null);
       const set = (k) => (e) => setF((x) => ({ ...x, [k]: e.target.value }));
@@ -73,6 +73,12 @@ function EditModal({ employee, onClose, onSaved }) {
                               <Field label="Phone"><input className={input} value={f.phone} onChange={set('phone')} /></Field>
                               <Field label="Date of birth"><input type="date" className={input} value={f.dob} onChange={set('dob')} /></Field>
                               <Field label="LinkedIn"><input className={input} value={f.linkedin} onChange={set('linkedin')} /></Field>
+                              <Field label="Reports to">
+                                    <select className={input} value={f.managerId} onChange={set('managerId')}>
+                                          <option value="">Nobody</option>
+                                          {people.filter((p) => p._id !== employee._id).map((p) => <option key={p._id} value={p._id}>{p.name} · {p.designation}</option>)}
+                                    </select>
+                              </Field>
                               <Field label="Monthly salary (BDT)"><input inputMode="decimal" className={input} value={f.salary} onChange={set('salary')} /></Field>
                         </div>
                         <p className="text-xs text-gray-500">“Chief Executive Officer” and “manager” are the two admin designations: they can see every employee, attendance and approve leave.</p>
@@ -388,7 +394,7 @@ const EmployeeManagement = () => {
                         </div>
                   )}
 
-                  {editing && <EditModal employee={editing} onClose={() => setEditing(null)} onSaved={() => { setEditing(null); qc.invalidateQueries({ queryKey: ['employees'] }); Swal.fire({ icon: 'success', title: 'Saved', timer: 1200, showConfirmButton: false }); }} />}
+                  {editing && <EditModal employee={editing} people={all} onClose={() => setEditing(null)} onSaved={() => { setEditing(null); qc.invalidateQueries({ queryKey: ['employees'] }); Swal.fire({ icon: 'success', title: 'Saved', timer: 1200, showConfirmButton: false }); }} />}
                   {bankFor && <BankModal employee={bankFor} onClose={() => setBankFor(null)} />}
                   {pwFor && <PasswordModal employee={pwFor} onClose={() => setPwFor(null)} />}
                   {accessFor && <AccessModal employee={accessFor} onClose={() => setAccessFor(null)} onSaved={() => { setAccessFor(null); qc.invalidateQueries({ queryKey: ['employees'] }); Swal.fire({ icon: 'success', title: 'Access updated', timer: 1200, showConfirmButton: false }); }} />}

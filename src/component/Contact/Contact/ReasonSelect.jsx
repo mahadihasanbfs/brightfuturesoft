@@ -51,7 +51,7 @@ export default function ReasonSelect({ value, onChange, invalid = false }) {
             window.addEventListener("scroll", update, true);
             window.addEventListener("resize", update);
             return () => { window.removeEventListener("scroll", update, true); window.removeEventListener("resize", update); };
-            // eslint-disable-next-line react-hooks/exhaustive-deps
+             
       }, [open]);
       const choose = (i) => { onChange(CONTACT_REASONS[i].id); setOpen(false); root.current?.querySelector("button")?.focus(); };
 

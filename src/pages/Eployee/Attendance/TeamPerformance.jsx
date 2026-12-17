@@ -1,3 +1,4 @@
+import { MonthField, TextField } from '../Sales/fields';
 import { useMemo, useState } from 'react';
 import { useQueries, useQuery } from '@tanstack/react-query';
 import { Bar, BarChart, CartesianGrid, Cell, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis, Legend } from 'recharts';
@@ -7,7 +8,7 @@ import Badge from './Badge';
 import CalendarStrip from './CalendarStrip';
 import { fmtDay, fmtHours, fmtTime, localMonth } from './format';
 import { grade, lastMonths, leaveDays, metrics, monthLabel } from './performance';
-import { Empty, Modal, Row, Stat, Table, Td, btnGhost, card, input } from '../Invoice/ui';
+import { Empty, Modal, Row, Stat, Table, Td, btnGhost, card } from '../Invoice/ui';
 
 const AXIS = { stroke: '#6b7280', fontSize: 12, tickLine: false, axisLine: false };
 const TIP = { contentStyle: { background: '#111827', border: '1px solid rgba(255,255,255,.1)', borderRadius: 12, color: '#fff' }, cursor: { fill: 'rgba(255,255,255,.04)' } };
@@ -25,8 +26,8 @@ function EmployeeDetail({ row, month, onClose }) {
       const months = useMemo(() => lastMonths(6), []);
       const results = useQueries({ queries: months.map((m) => ({ queryKey: ['att-emp', row.userId, m], queryFn: () => api(`/employee/${row.userId}?month=${m}`) })) });
       const selected = useQuery({ queryKey: ['att-emp', row.userId, month], queryFn: () => api(`/employee/${row.userId}?month=${month}`) });
-      const trend = results.every((r) => r.data) ? months.map((m, i) => { const x = metrics(results[i].data.summary); return { month: monthLabel(m), Attendance: x.attendance, Punctuality: x.punctuality }; }) : null;
-      const d = selected.data;
+      const trend = results.every((r) => r.data?.summary) ? months.map((m, i) => { const x = metrics(results[i].data.summary); return { month: monthLabel(m), Attendance: x.attendance, Punctuality: x.punctuality }; }) : null;
+      const d = selected.data?.days ? selected.data : null;
       const m = d ? metrics(d.summary) : null;
       const [gl, tone] = grade(m?.score ?? null);
       const problem = d ? d.days.filter((x) => ['late', 'absent'].includes(x.status)) : [];
@@ -152,7 +153,7 @@ export default function TeamPerformance() {
       return (
             <section className="space-y-6">
                   <div className="flex flex-wrap items-center justify-between gap-3">
-                        <input type="month" className={`${input} !w-auto`} value={month} max={localMonth()} onChange={(e) => e.target.value && setMonth(e.target.value)} />
+                        <MonthField className="w-full sm:w-60" value={month} onChange={setMonth} />
                         <button className={btnGhost} disabled={!rows.length} onClick={exportCsv}><Download size={16} /> Export CSV</button>
                   </div>
 
@@ -185,8 +186,7 @@ export default function TeamPerformance() {
                               )}
 
                               <div className="relative min-w-[14rem] sm:max-w-xs">
-                                    <Search size={16} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-gray-500" />
-                                    <input className={`${input} !pl-9`} placeholder="Search employee…" value={q} onChange={(e) => setQ(e.target.value)} />
+                                    <TextField label="Search employee" icon={<Search size={18} />} value={q} onChange={(e) => setQ(e.target.value)} />
                               </div>
 
                               {shown.length === 0 ? <Empty>No employees match.</Empty> : (

@@ -1,0 +1,120 @@
+/* Material Design 3 for the attendance pages. Everything is scoped to .m3, so other pages are untouched. */
+@import "@fontsource-variable/roboto-flex";
+
+.dash-root .m3 {
+      --p: #a8c7fa; --on-p: #062e6f; --pc: #0842a0; --on-pc: #d3e3fd;
+      --surface: var(--color-gray-900); --low: #141d31; --high: #1e2b45; --outline: rgb(148 163 184 / 26%); --line: #2b3a55; --ink: #e3e3e3; --ink2: #c4c7c5;
+      --err: #f2b8b5; --on-err: #601410; --errc: #5c1a17; --ok: #6dd58c; --okc: #0f3d1f; --warn: #fdd663; --warnc: #453300; --info: #7fcfff; --infoc: #063a5c;
+      background: var(--surface); color: var(--ink); min-height: 100%;
+      font-family: "Roboto Flex Variable", Roboto, system-ui, sans-serif;
+}
+.dash-root.dash-light .m3 {
+      --p: #0b57d0; --on-p: #fff; --pc: #d3e3fd; --on-pc: #041e49;
+      --surface: #f8fafd; --low: #fff; --high: #e9eef6; --outline: #cbd3dc; --line: #d5d9d7; --ink: #1f1f1f; --ink2: #444746;
+      --err: #b3261e; --on-err: #fff; --errc: #f9dedc; --ok: #146c2e; --okc: #d3f2dc; --warn: #7a5900; --warnc: #ffedbd; --info: #00639b; --infoc: #cfe8ff;
+}
+
+/* Type scale: regular and medium only, sentence case. */
+.dash-root .m3 h1 { font-size: 28px; line-height: 36px; font-weight: 400; letter-spacing: 0; }
+.dash-root .m3 :is(h2, h3) { font-size: 16px; line-height: 24px; font-weight: 500; }
+.dash-root .m3 :is([class~="font-bold"], [class~="font-semibold"], b) { font-weight: 500; }
+.dash-root .m3 [class~="uppercase"] { text-transform: none; letter-spacing: .1px; font-size: 12px; }
+
+/* Colour roles. */
+.dash-root .m3 :is([class~="text-white"], [class~="text-gray-100"], [class~="text-gray-200"]) { color: var(--ink) !important; }
+.dash-root .m3 :is([class~="text-gray-300"], [class~="text-gray-400"], [class~="text-gray-500"], [class~="text-gray-600"]) { color: var(--ink2) !important; }
+.dash-root .m3 :is([class~="border-white/10"], [class~="border-white/15"], [class~="border-white/5"]) { border-color: var(--line) !important; }
+.dash-root .m3 [class~="divide-white/10"] > * { border-color: var(--line) !important; }
+.dash-root .m3 [class~="bg-white/10"], .dash-root .m3 [class~="bg-white/5"] { background-color: var(--high) !important; }
+.dash-root .m3 :is([class~="text-blue-300"], [class~="text-blue-400"]) { color: var(--p) !important; }
+.dash-root .m3 :is([class~="text-emerald-300"], [class~="text-emerald-400"]) { color: var(--ok) !important; }
+.dash-root .m3 :is([class~="text-amber-300"], [class~="text-amber-400"]) { color: var(--warn) !important; }
+.dash-root .m3 :is([class~="text-red-300"], [class~="text-red-400"]) { color: var(--err) !important; }
+.dash-root .m3 :is([class~="text-sky-300"], [class~="text-sky-400"]) { color: var(--info) !important; }
+.dash-root .m3 :is([class~="bg-emerald-500/10"], [class~="bg-emerald-500/15"], [class~="bg-emerald-500/20"]) { background-color: var(--okc) !important; }
+.dash-root .m3 :is([class~="bg-amber-500/10"], [class~="bg-amber-500/15"], [class~="bg-amber-500/20"]) { background-color: var(--warnc) !important; }
+.dash-root .m3 :is([class~="bg-red-500/10"], [class~="bg-red-500/15"], [class~="bg-red-500/20"]) { background-color: var(--errc) !important; }
+.dash-root .m3 :is([class~="bg-sky-500/15"], [class~="bg-sky-500/20"]) { background-color: var(--infoc) !important; }
+.dash-root .m3 [class~="bg-blue-500/15"] { background-color: var(--pc) !important; color: var(--on-pc) !important; }
+.dash-root .m3 [class~="bg-blue-500"] { background-color: var(--p) !important; }
+
+/* Outlined cards. */
+.dash-root .m3 [class~="rounded-2xl"][class~="border"] { border-radius: 16px; border-color: var(--line) !important; background-color: var(--low); box-shadow: none; }
+
+/* Buttons: pill, 40dp, filled / outlined / error. */
+.dash-root .m3 button[class~="rounded-xl"] { border-radius: 999px; min-height: 40px; padding-inline: 24px; font-weight: 500; letter-spacing: .1px; box-shadow: none; }
+.dash-root .m3 button[class*="from-blue-500"] { background: var(--p) !important; color: var(--on-p) !important; }
+.dash-root .m3 button[class*="bg-white/[0.03]"] { background: transparent !important; border: 1px solid var(--outline) !important; color: var(--p) !important; }
+.dash-root .m3 button[class~="bg-red-500/90"] { background: var(--err) !important; color: var(--on-err) !important; }
+.dash-root .m3 button:hover:not(:disabled) { filter: brightness(.95); }
+.dash-root .m3 button:focus-visible { outline: 3px solid var(--p); outline-offset: 2px; }
+
+/* Chips and status labels: 8dp corners. */
+.dash-root .m3 span[class~="rounded-full"][class~="text-xs"] { border-radius: 8px; font-weight: 500; }
+.dash-root .m3 button[class~="rounded-full"] { border-radius: 8px; min-height: 32px; padding-inline: 16px; font-size: 14px; font-weight: 500; }
+.dash-root .m3 button[class~="rounded-full"][class~="bg-blue-600"] { background: var(--pc) !important; color: var(--on-pc) !important; border: 1px solid transparent; }
+.dash-root .m3 button[class~="rounded-full"][class~="bg-blue-600"]::before { content: "✓"; margin-right: 6px; }
+.dash-root .m3 button[class~="rounded-full"][class~="bg-white/5"] { background: transparent !important; border: 1px solid var(--outline); color: var(--ink2) !important; }
+
+/* Primary tabs. */
+.dash-root .m3 .m3-tabs { display: flex; overflow-x: auto; border-bottom: 1px solid var(--line); scrollbar-width: none; }
+.dash-root .m3 .m3-tab { position: relative; flex: 1 0 auto; min-height: 48px; padding: 0 12px; font-size: 14px; font-weight: 500; white-space: nowrap; color: var(--ink2); }
+.dash-root .m3 .m3-tab[aria-selected="true"] { color: var(--p); }
+.dash-root .m3 .m3-tab[aria-selected="true"]::after { content: ""; position: absolute; left: 12px; right: 12px; bottom: 0; height: 3px; border-radius: 3px 3px 0 0; background: var(--p); }
+@media (min-width: 640px) { .dash-root .m3 .m3-tab { flex: 0 0 auto; padding: 0 20px; } }
+
+/* Outlined text fields. */
+.dash-root .m3 :is(input:not([type="checkbox"], [type="radio"]), select, textarea) { border-radius: 4px; border: 1px solid var(--outline) !important; background: transparent; color: var(--ink) !important; font-size: 16px; }
+.dash-root .m3 :is(input:not([type="checkbox"], [type="radio"]), select) { min-height: 48px; }
+.dash-root .m3 :is(input, select, textarea):focus { border-color: var(--p) !important; box-shadow: inset 0 0 0 1px var(--p) !important; outline: none; }
+.dash-root.dash-light .m3 { color-scheme: light; }
+.dash-root .m3 input[type="checkbox"] { width: 18px; height: 18px; accent-color: var(--p); }
+
+/* Data tables. */
+.dash-root .m3 th { font-size: 14px; font-weight: 500; text-transform: none; letter-spacing: .1px; color: var(--ink2) !important; }
+.dash-root .m3 tbody tr:hover { background: color-mix(in srgb, var(--ink) 5%, transparent); }
+
+/* Calendar days are circles, as in the date picker. */
+.dash-root .m3 .m3-day { width: 40px; height: 40px; margin-inline: auto; border-radius: 999px; }
+
+/* Dialogs: 28dp corners on a raised surface. */
+.dash-root .m3 .dm-panel { border-radius: 28px !important; border: 0 !important; background: var(--low) !important; }
+@media (max-width: 639px) {
+      .dash-root .m3 .dm-panel { border-radius: 28px 28px 0 0 !important; }
+      /* Each table row becomes a card; the column name comes from the table's --cN variables. */
+      .dash-root .m3 table, .dash-root .m3 tbody, .dash-root .m3 tr, .dash-root .m3 td { display: block; width: 100%; }
+      .dash-root .m3 thead { display: none; }
+      .dash-root .m3 table { min-width: 0 !important; }
+      .dash-root .m3 tbody tr { padding: 8px 0; border-bottom: 1px solid var(--line); }
+      .dash-root .m3 tbody tr:last-child { border-bottom: 0; }
+      .dash-root .m3 td { display: flex; align-items: center; justify-content: space-between; gap: 16px; max-width: none !important; padding: 6px 16px; text-align: right; white-space: normal; }
+      .dash-root .m3 td::before { flex: none; color: var(--ink2); font-size: 12px; font-weight: 500; text-align: left; }
+      .dash-root .m3 td:first-child { justify-content: flex-start; text-align: left; font-size: 16px; }
+      .dash-root .m3 td:not(:first-child):nth-child(2)::before { content: var(--c2); }
+      .dash-root .m3 td:nth-child(3)::before { content: var(--c3); }
+      .dash-root .m3 td:nth-child(4)::before { content: var(--c4); }
+      .dash-root .m3 td:nth-child(5)::before { content: var(--c5); }
+      .dash-root .m3 td:nth-child(6)::before { content: var(--c6); }
+      .dash-root .m3 td:nth-child(7)::before { content: var(--c7); }
+      .dash-root .m3 td:nth-child(8)::before { content: var(--c8); }
+}
+
+/* End of day: how long you worked, one required answer, optional ones on request. */
+.dash-root .m3 .eod { display: flex; flex-direction: column; gap: 16px; }
+.dash-root .m3 .eod-summary { padding: 16px; text-align: center; color: var(--on-pc); background: var(--pc); border-radius: 16px; }
+.dash-root .m3 .eod-summary p { font-size: 36px; line-height: 44px; font-variant-numeric: tabular-nums; }
+.dash-root .m3 .eod-summary span { font-size: 14px; }
+.dash-root .m3 .eod-help { display: flex; justify-content: space-between; gap: 12px; padding: 4px 16px 0; font-size: 12px; color: var(--ink2); }
+.dash-root .m3 .eod-chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.dash-root .m3 .eod-chips button { display: inline-flex; align-items: center; gap: 8px; height: 32px; padding: 0 16px 0 12px; font-size: 14px; font-weight: 500; color: var(--ink); border: 1px solid var(--outline); border-radius: 8px; }
+.dash-root .m3 .eod-note { display: flex; gap: 8px; font-size: 12px; color: var(--ink2); }
+.dash-root .m3 .eod-note svg { flex: none; }
+.dash-root .m3 .eod-actions { display: flex; justify-content: flex-end; gap: 8px; }
+.dash-root .m3 .eod-actions button { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 40px; padding: 0 24px; font-size: 14px; font-weight: 500; border-radius: 999px; }
+.dash-root .m3 .eod-text { color: var(--p); }
+.dash-root .m3 .eod-filled { color: var(--on-p); background: var(--p); }
+.dash-root .m3 .eod-filled:disabled { color: color-mix(in srgb, var(--ink) 38%, transparent); background: color-mix(in srgb, var(--ink) 12%, transparent); cursor: not-allowed; }
+@media (max-width: 639px) {
+      .dash-root .m3 .eod-actions button { flex: 1; min-height: 48px; }
+      .dash-root .m3 .eod-actions .eod-text { border: 1px solid var(--outline); }
+}

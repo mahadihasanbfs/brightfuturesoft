@@ -1,5 +1,6 @@
-import { useState } from 'react';
-import { X } from 'lucide-react';
+import { useState, useRef } from 'react';
+import { createPortal } from 'react-dom';
+import { ChevronLeft, ChevronRight, X } from 'lucide-react';
 import Swal from 'sweetalert2';
 import { confirmDialog } from '../../../Hook/confirmDialog';
 import { BASE_CURRENCY, money, todayISO } from './format';
@@ -41,20 +42,35 @@ export function Field({ label, children, className = '' }) {
       );
 }
 
-export function Modal({ title, onClose, children, wide = false }) {
-      return (
-            <div className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-black/70 p-4 backdrop-blur-sm" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
-                  <div className={`my-8 w-full ${wide ? 'max-w-4xl' : 'max-w-xl'} rounded-2xl border border-white/10 bg-gray-900 shadow-2xl shadow-black/50`}>
-                        <div className="flex items-center justify-between border-b border-white/10 px-6 py-4">
+export function Modal({ title, onClose, children, wide = false, className = '' }) {
+      // Phones: swipe the title up for full height, down to go back. Larger screens ignore this.
+      const [full, setFull] = useState(false);
+      const from = useRef(null);
+      const grab = {
+            onPointerDown: (e) => { if (e.target.closest('button')) return; from.current = e.clientY; e.currentTarget.setPointerCapture(e.pointerId); },
+            onPointerUp: (e) => {
+                  if (from.current === null) return;
+                  const moved = e.clientY - from.current;
+                  from.current = null;
+                  if (moved < -30) setFull(true);
+                  else if (moved > 30) setFull(false);
+            },
+            onPointerCancel: () => { from.current = null; },
+      };
+      const dialog = (
+            <div className={`dm-overlay ${className} fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-black/70 p-4 backdrop-blur-sm`} onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
+                  <div data-full={full || undefined} className={`dm-panel my-8 w-full ${wide ? 'max-w-4xl' : 'max-w-xl'} rounded-2xl border border-white/10 bg-gray-900 shadow-2xl shadow-black/50`}>
+                        <div {...grab} className="dm-head flex items-center justify-between border-b border-white/10 px-6 py-4">
                               <h2 className="text-lg font-semibold">{title}</h2>
                               <button onClick={onClose} className="rounded-lg p-1.5 text-gray-400 transition hover:bg-white/10 hover:text-white" aria-label="Close">
                                     <X size={20} />
                               </button>
                         </div>
-                        <div className="p-6">{children}</div>
+                        <div className="dm-body p-6">{children}</div>
                   </div>
             </div>
       );
+      return className ? createPortal(dialog, document.querySelector('.dash-root') || document.body) : dialog;
 }
 
 const STATUS_STYLE = {
@@ -76,12 +92,12 @@ export function StatusBadge({ status }) {
 
 export function Stat({ label, value, tone = 'text-white', hint, icon: Icon }) {
       return (
-            <div className={`${card} p-5 transition hover:border-white/20`}>
+            <div className={`${card} min-w-0 p-4 transition hover:border-white/20 sm:p-5`}>
                   <div className="flex items-center justify-between">
                         <p className="text-xs font-semibold uppercase tracking-wide text-gray-400">{label}</p>
                         {Icon && <Icon size={16} className={tone === 'text-white' ? 'text-gray-500' : tone} />}
                   </div>
-                  <p className={`mt-2 text-3xl font-bold tabular-nums tracking-tight ${tone}`}>{value}</p>
+                  <p className={`mt-2 whitespace-nowrap text-xl font-bold tabular-nums tracking-tight sm:text-3xl ${tone}`}>{value}</p>
                   {hint && <p className="mt-1 text-xs text-gray-500">{hint}</p>}
             </div>
       );
@@ -93,7 +109,7 @@ export const Empty = ({ children }) => (
 
 export const Table = ({ head, children }) => (
       <div className={`${card} overflow-x-auto`}>
-            <table className="w-full text-left text-sm">
+            <table className="w-full text-left text-sm" style={Object.fromEntries(head.map((h, i) => [`--c${i + 1}`, JSON.stringify(typeof h === 'string' ? h : '')]))}>
                   <thead className="border-b border-white/10 text-[11px] uppercase tracking-wider text-gray-400">
                         <tr>{head.map((h, i) => <th key={i} className="whitespace-nowrap px-4 py-3.5 font-semibold">{h}</th>)}</tr>
                   </thead>
@@ -106,7 +122,7 @@ export const Row = ({ children, onClick }) => (
       <tr onClick={onClick} className={`transition-colors ${onClick ? 'cursor-pointer hover:bg-white/[0.05]' : 'hover:bg-white/[0.02]'}`}>{children}</tr>
 );
 
-export const Td = ({ children, className = '' }) => <td className={`px-4 py-3.5 ${className}`}>{children}</td>;
+export const Td = ({ children, className = '', ...rest }) => <td {...rest} className={`px-4 py-3.5 ${className}`}>{children}</td>;
 
 // Records a payment against an invoice or payslip and lists existing ones.
 export function PaymentsPanel({ payments = [], balance, canPay, onAdd, onRemove, types, currency = BASE_CURRENCY, rate = 1 }) {
@@ -179,6 +195,87 @@ export function PaymentsPanel({ payments = [], balance, canPay, onAdd, onRemove,
                               </div>
                         </form>
                   )}
+            </div>
+      );
+}
+
+// Shared layout pieces for the account tabs.
+export function TabHeader({ title, subtitle, children }) {
+      return (
+            <div className="flex flex-wrap items-center justify-between gap-3">
+                  <div>
+                        <h2 className="text-xl font-bold tracking-tight text-white sm:text-2xl">{title}</h2>
+                        {subtitle && <p className="text-sm text-gray-500">{subtitle}</p>}
+                  </div>
+                  {children && <div className="flex flex-wrap items-center gap-2">{children}</div>}
+            </div>
+      );
+}
+
+const SUMMARY_COLS = { 3: 'sm:grid-cols-3', 4: 'sm:grid-cols-2 lg:grid-cols-4', 5: 'sm:grid-cols-3 xl:grid-cols-5' };
+
+// One card of rows on phones, separate tiles on larger screens.
+export function Summary({ items }) {
+      return (
+            <ul className={`rounded-2xl border-white/10 divide-white/10 max-sm:divide-y max-sm:border sm:grid sm:gap-3 ${SUMMARY_COLS[items.length] || SUMMARY_COLS[3]}`}>
+                  {items.map(({ icon: Icon, chip = 'bg-blue-500/15 text-blue-400', label, hint, value, tone = 'text-white' }) => (
+                        <li key={label} className="flex min-w-0 items-center gap-3 border-white/10 px-4 py-3.5 sm:flex-col sm:items-start sm:rounded-2xl sm:border sm:p-5">
+                              <span className={`flex size-10 shrink-0 items-center justify-center rounded-xl ${chip}`}><Icon size={18} /></span>
+                              <span className="min-w-0 flex-1 sm:flex-none">
+                                    <span className="block text-sm font-medium text-gray-300">{label}</span>
+                                    {hint && <span className="block text-xs text-gray-500">{hint}</span>}
+                              </span>
+                              <span className={`whitespace-nowrap text-lg font-bold tabular-nums tracking-tight sm:text-2xl ${tone}`}>{value}</span>
+                        </li>
+                  ))}
+            </ul>
+      );
+}
+
+export const Avatar = ({ name }) => (
+      <span className="flex size-10 shrink-0 items-center justify-center rounded-full bg-blue-500/15 text-xs font-bold text-blue-400">
+            {(name || '?').trim().split(/\s+/).slice(0, 2).map((w) => w[0]).join('').toUpperCase()}
+      </span>
+);
+
+export const List = ({ children }) => <ul className={`${card} overflow-hidden`}>{children}</ul>;
+
+// lead + title/sub on the left, value/note on the right. `actions` sit outside the clickable area.
+export function ListRow({ lead, title, sub, value, note, actions, footer, onClick }) {
+      const Main = onClick ? 'button' : 'div';
+      return (
+            <li className="border-t border-white/10 first:border-t-0">
+                  <div className="flex items-center">
+                        <Main {...(onClick ? { type: 'button', onClick } : {})} className={`flex min-w-0 flex-1 items-center gap-3 px-4 py-3.5 text-left text-sm sm:px-5 ${onClick ? 'transition hover:bg-white/[0.04] focus-visible:bg-white/[0.06] focus-visible:outline-none' : ''}`}>
+                              {lead}
+                              <span className="min-w-0 flex-1">
+                                    <span className="block truncate font-semibold text-white">{title}</span>
+                                    {sub && <span className="block text-xs text-gray-500">{sub}</span>}
+                              </span>
+                              <span className="shrink-0 text-right tabular-nums">
+                                    <span className="block whitespace-nowrap font-bold text-white">{value}</span>
+                                    {note && <span className="block text-xs text-gray-500">{note}</span>}
+                              </span>
+                        </Main>
+                        {actions && <div className="flex shrink-0 gap-1 pr-2 sm:pr-3">{actions}</div>}
+                  </div>
+                  {footer}
+            </li>
+      );
+}
+
+export const IconButton = ({ label, danger, children, ...rest }) => (
+      <button type="button" aria-label={label} title={label} {...rest} className={`flex size-9 items-center justify-center rounded-lg text-gray-500 transition hover:bg-white/[0.08] ${danger ? 'hover:text-red-400' : 'hover:text-blue-400'}`}>
+            {children}
+      </button>
+);
+
+export function Stepper({ label, onPrev, onNext, children }) {
+      return (
+            <div className="flex items-center rounded-xl border border-white/10">
+                  <IconButton label={`Previous ${label}`} onClick={onPrev}><ChevronLeft size={18} /></IconButton>
+                  {children}
+                  <IconButton label={`Next ${label}`} onClick={onNext}><ChevronRight size={18} /></IconButton>
             </div>
       );
 }

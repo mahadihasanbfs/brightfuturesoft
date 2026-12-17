@@ -178,7 +178,7 @@ const Meta = ({ items }) => (
             {items.map(([label, value], i) => (
                   <div key={label} className="px-4" style={{ borderLeft: i ? `1px solid ${LINE}` : 'none', paddingLeft: i ? undefined : 0 }}>
                         <Label>{label}</Label>
-                        <p className="mt-0.5 font-medium">{value || '-'}</p>
+                        <p className="mt-0.5 font-medium">{value || value === 0 ? value : '-'}</p>
                   </div>
             ))}
       </div>

@@ -7,13 +7,16 @@ import { Link, NavLink, Outlet, useLocation, useNavigate } from "react-router-do
 import logoOnDark from "../Assctes/logo.webp" // white lettering
 import logoOnLight from "../Assctes/logo.png" // dark lettering
 import "./dashboard-theme.css"
+import "./modals.css"
 import useDashTheme from "./useDashTheme"
+import PushPrompt from "./PushPrompt"
+import { disablePush } from "./push"
 import { setupNativeShell } from "../nativeApp"
 import DashTopBar from "./DashTopBar"
 import { AppSheet, TabBar } from "./MobileTabs"
 import useTabShortcuts from "./useTabShortcuts"
 import { AuthContext } from "../context/UseContext/AuthProvider"
-import { CalendarCheck, Handshake, Mail } from "lucide-react"
+import { CalendarCheck, Handshake, Mail, MessageCircle, Share2, BellRing } from "lucide-react"
 import { FaFileInvoice } from "react-icons/fa"
 import { mail } from "../pages/Eployee/Mail/mailApi"
 import { ADMIN_DESIGNATIONS, DEFAULT_PAGES, accessApi, canOpen } from "./access"
@@ -103,6 +106,20 @@ const navigationItems = [
       },
      
       {
+            title: "WhatsApp",
+            path: "/dashboard/whatsapp",
+            icon: (
+                  <MessageCircle className="h-5 w-5" />
+            ),
+      },
+      {
+            title: "Send Notification",
+            path: "/dashboard/send-notification",
+            icon: (
+                  <BellRing className="h-5 w-5" />
+            ),
+      },
+      {
             title: "My Payslips",
             path: "/dashboard/my-payslips",
             icon: (
@@ -113,6 +130,13 @@ const navigationItems = [
 
 // Admin-only navigation items
 const adminNavigationItems = [
+      {
+            title: "Social Handle",
+            path: "/dashboard/social-handle",
+            icon: (
+                  <Share2 className="h-5 w-5" />
+            ),
+      },
       {
             title: "Blog Management",
             path: "/dashboard/blog-management",
@@ -394,6 +418,7 @@ const Dashboard = () => {
 
 
       const handleLogout = () => {
+            disablePush()
             setUser(null)
             localStorage.removeItem("data")
             localStorage.removeItem("token")
@@ -417,7 +442,8 @@ const Dashboard = () => {
             retry: false,
       })
       const permissions = fullAdmin ? ["*"] : access?.permissions || DEFAULT_PAGES
-      const allowed = (path) => canOpen(permissions, path)
+      // Sending notifications belongs to the CEO alone, whatever the role settings say.
+      const allowed = (path) => (path === "/dashboard/send-notification" ? user?.designation === "Chief Executive Officer" : canOpen(permissions, path))
 
       // Deactivated or expired sessions are signed out.
       useEffect(() => {
@@ -511,6 +537,8 @@ const Dashboard = () => {
                               isCeo={user?.designation === "Chief Executive Officer"}
                               pages={[...navigationItems, ...adminNavigationItems, ...commonNavigationItems].filter((item) => allowed(item.path))}
                         />
+
+                        <PushPrompt userId={user?._id || user?.email} />
 
                         {/* Page Content */}
                         <main className="flex-1 overflow-y-auto bg-gray-900 dash-main">

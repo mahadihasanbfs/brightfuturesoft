@@ -1,3 +1,4 @@
+import { DateField, Dropdown, MonthField, TextField, TimeField } from '../Sales/fields';
 import { useContext, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Download, Search, UserCheck, CalendarOff, UserX, Users } from 'lucide-react';
@@ -8,10 +9,12 @@ import Payroll from './Payroll';
 import TeamPerformance from './TeamPerformance';
 import WorkReports from './WorkReports';
 import { AuthContext } from '../../../context/UseContext/AuthProvider';
+import './m3.css';
 import { api } from './api';
+import { accessApi } from '../../../layout/access';
 import Badge from './Badge';
 import { fmtDay, fmtHours, fmtTime, localDate, localMonth, toHHMM } from './format';
-import { Empty, Field, Modal, PageHeader, Row, Stat, Table, Td, btnDanger, btnGhost, btnPrimary, confirm, input, toastError } from '../Invoice/ui';
+import { Empty, Modal, PageHeader, Row, Stat, Table, Td, btnDanger, btnGhost, btnPrimary, confirm, toastError } from '../Invoice/ui';
 import { promptDialog } from '../../../Hook/confirmDialog';
 
 const ADMIN_DESIGNATIONS = ['Chief Executive Officer', 'manager'];
@@ -40,22 +43,16 @@ function EditModal({ row, date, onClose, onSaved }) {
                               {sessions.map((x, i) => (
                                     <div key={i} className="flex items-center gap-2">
                                           <span className="w-6 text-xs text-gray-500">{i + 1}</span>
-                                          <input type="time" required className={input} value={x.checkIn} onChange={setS(i, 'checkIn')} />
-                                          <input type="time" className={input} value={x.checkOut} onChange={setS(i, 'checkOut')} />
+                                          <TimeField className="flex-1" label="Check in" value={x.checkIn} onChange={(checkIn) => setS(i, 'checkIn')({ target: { value: checkIn } })} />
+                                          <TimeField className="flex-1" label="Check out" clearable value={x.checkOut} onChange={(checkOut) => setS(i, 'checkOut')({ target: { value: checkOut } })} />
                                           <button type="button" className={`${btnGhost} !px-3`} disabled={sessions.length === 1} onClick={() => setSessions((l) => l.filter((_, j) => j !== i))} aria-label="Remove session">✕</button>
                                     </div>
                               ))}
                               <button type="button" className={btnGhost} onClick={() => setSessions((l) => [...l, { checkIn: '', checkOut: '' }])}>+ Add session</button>
                         </div>
                         <div className="grid gap-4 md:grid-cols-2">
-                              <Field label="Status">
-                                    <select className={input} value={f.status} onChange={set('status')}>
-                                          <option value="">Automatic (from first check-in)</option>
-                                          <option value="present">Present</option>
-                                          <option value="late">Late</option>
-                                    </select>
-                              </Field>
-                              <Field label="Note"><input className={input} maxLength={300} value={f.note} onChange={set('note')} /></Field>
+                              <Dropdown label="Status" value={f.status} onChange={(status) => setF((x) => ({ ...x, status }))} options={[{ value: '', label: 'Automatic (from first check-in)' }, { value: 'present', label: 'Present' }, { value: 'late', label: 'Late' }]} />
+                              <TextField label="Note" maxLength={300} value={f.note} onChange={set('note')} />
                         </div>
                         <div className="flex justify-between">
                               <div>
@@ -67,7 +64,7 @@ function EditModal({ row, date, onClose, onSaved }) {
                               </div>
                               <div className="flex gap-3">
                                     <button type="button" className={btnGhost} onClick={onClose}>Cancel</button>
-                                    <button className={btnPrimary} disabled={save.isPending}>Save</button>
+                                    <button className={btnPrimary} disabled={save.isPending || sessions.some((x) => !x.checkIn)}>Save</button>
                               </div>
                         </div>
                   </form>
@@ -90,7 +87,7 @@ function Daily() {
       return (
             <section className="space-y-4">
                   <div className="flex flex-wrap items-center justify-between gap-3">
-                        <input type="date" className={`${input} !w-auto`} value={date} onChange={(e) => e.target.value && setDate(e.target.value)} />
+                        <DateField className="w-full sm:w-60" label="Date" min="" clearable={false} value={date} onChange={setDate} />
                         {data?.weekend && <span className="text-sm text-gray-400">Weekend</span>}
                   </div>
                   <div className="grid grid-cols-2 gap-4 md:grid-cols-4">
@@ -101,8 +98,7 @@ function Daily() {
                   </div>
                   <div className="flex flex-wrap items-center gap-3">
                         <div className="relative min-w-[14rem] flex-1 sm:max-w-xs">
-                              <Search size={16} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-gray-500" />
-                              <input className={`${input} !pl-9`} placeholder="Search employee…" value={q} onChange={(e) => setQ(e.target.value)} />
+                              <TextField label="Search employee" icon={<Search size={18} />} value={q} onChange={(e) => setQ(e.target.value)} />
                         </div>
                         <div className="flex flex-wrap gap-1.5">
                               {FILTERS.map(([k, label]) => (
@@ -147,7 +143,7 @@ function Monthly() {
       return (
             <section className="space-y-4">
                   <div className="flex items-center justify-between">
-                        <input type="month" className={`${input} !w-auto`} value={month} onChange={(e) => e.target.value && setMonth(e.target.value)} />
+                        <MonthField className="w-full sm:w-60" value={month} onChange={setMonth} />
                         <button className={btnGhost} disabled={!data?.rows} onClick={exportCsv}><Download size={16} /> Export CSV</button>
                   </div>
                   {error ? <Empty>{error.message}</Empty> : isPending || !data?.rows ? <Empty>Loading…</Empty> : (
@@ -248,19 +244,21 @@ const TABS = [
 export default function AttendanceAdmin() {
       const { user } = useContext(AuthContext);
       const [tab, setTab] = useState('daily');
-      if (!ADMIN_DESIGNATIONS.includes(user?.designation)) {
-            return <main className="flex items-center justify-center text-gray-400">Attendance management is available to admins only.</main>;
+      const admin = ADMIN_DESIGNATIONS.includes(user?.designation);
+      const { data: access } = useQuery({ queryKey: ['access-me'], queryFn: () => accessApi('/me'), staleTime: 30000 });
+      const { data: team } = useQuery({ queryKey: ['team-size'], queryFn: () => api('/team-size'), staleTime: 60000, enabled: !admin });
+      const full = admin || Boolean(access?.admin) || Boolean(access?.permissions?.includes('/dashboard/attendance-management'));
+      if (!full && !(team?.count > 0)) {
+            return <main className="flex items-center justify-center text-gray-400">Attendance management is available to admins and managers with assigned employees.</main>;
       }
-      const { Component } = TABS.find((t) => t.id === tab);
+      // Managers get the read-only views for their own team; the rest stays with admins.
+      const tabs = full ? TABS : TABS.filter((t) => ['daily', 'reports', 'performance', 'monthly', 'leaves'].includes(t.id));
+      const { Component } = tabs.find((t) => t.id === tab) || tabs[0];
       return (
-            <main className="w-full space-y-6 p-4 text-white sm:p-8">
+            <main className="m3 w-full space-y-4 p-4 pb-24 text-white sm:space-y-6 sm:p-8">
                   <PageHeader title="Attendance Management" subtitle="Daily status, monthly report and leave approvals · office starts 10:00, late after 10:15" />
-                  <nav className="inline-flex max-w-full gap-1 overflow-x-auto rounded-xl border border-white/10 p-1">
-                        {TABS.map(({ id, label }) => (
-                              <button key={id} onClick={() => setTab(id)} className={`whitespace-nowrap rounded-lg px-4 py-2 text-sm font-semibold transition ${tab === id ? 'bg-blue-600 text-white shadow' : 'text-gray-400 hover:bg-white/5 hover:text-gray-200'}`}>
-                                    {label}
-                              </button>
-                        ))}
+                  <nav className="m3-tabs" role="tablist">
+                        {tabs.map(({ id, label }) => <button key={id} role="tab" aria-selected={tab === id} onClick={() => setTab(id)} className="m3-tab">{label}</button>)}
                   </nav>
                   <Component />
             </main>

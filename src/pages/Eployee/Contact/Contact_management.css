@@ -1,0 +1,66 @@
+/* Contact Messages. Own tokens for both themes, so it does not depend on the remaps in dashboard-theme.css. */
+.cm {
+  --cm-surface: #111827; --cm-soft: #1a2436; --cm-line: #2b3850; --cm-ink: #f8fafc; --cm-muted: #9fb0c7;
+  --cm-link: #6cb4f5; --cm-badge: rgb(59 130 246 / 18%); --cm-scrim: rgb(0 0 0 / 70%); --cm-warn: #fbbf24; --cm-ok: #4ade80;
+  display: flex; flex-direction: column; gap: 10px; padding: 16px; color: var(--cm-ink);
+}
+.dash-light .cm {
+  --cm-surface: #ffffff; --cm-soft: #f1f8ff; --cm-line: #e1e9f2; --cm-ink: #142235; --cm-muted: #5b6b80;
+  --cm-link: #0a65b4; --cm-badge: #e6f1fc; --cm-scrim: rgb(20 34 53 / 45%); --cm-warn: #b45309; --cm-ok: #15803d;
+}
+.cm h1 { font-size: 22px; font-weight: 700; }
+.cm-muted { font-size: 13px; color: var(--cm-muted); }
+.cm-nowrap { white-space: nowrap; }
+.cm-tools { display: flex; flex-wrap: wrap; gap: 10px; }
+.cm-search { display: flex; flex: 1; min-width: 240px; align-items: center; gap: 10px; padding: 0 8px 0 16px; color: var(--cm-muted); background: var(--cm-surface); border: 1px solid var(--cm-line); border-radius: 999px; box-shadow: 0 1px 2px rgb(0 0 0 / 8%); }
+.cm-search:focus-within { color: var(--cm-link); border-color: var(--cm-link); box-shadow: 0 0 0 3px var(--cm-badge); }
+.cm-search input { flex: 1; min-width: 0; min-height: 46px; font-size: 15px; outline: 0 !important; background: transparent !important; border: 0 !important; box-shadow: none !important; color: var(--cm-ink) !important; }
+.cm-search button { display: grid; place-items: center; width: 30px; height: 30px; border-radius: 50%; color: var(--cm-muted); cursor: pointer; }
+.cm-search button:hover { background: var(--cm-soft); color: var(--cm-ink); }
+.cm-search kbd { margin-right: 6px; padding: 1px 9px; border: 1px solid var(--cm-line); border-radius: 6px; font-size: 12px; color: var(--cm-muted); }
+.cm-count { flex: none; font-size: 12px; font-weight: 600; white-space: nowrap; }
+.cm mark { background: #fde047; color: #142235; border-radius: 3px; }
+.cm-bulk { display: flex; gap: 8px; margin-bottom: 8px; }
+.cm-tools select { border-radius: 999px !important; min-height: 48px !important; }
+.cm-tools select { min-height: 40px; padding: 0 12px; background: var(--cm-surface) !important; color: var(--cm-ink) !important; border: 1px solid var(--cm-line) !important; border-radius: 8px; }
+.cm-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; border-bottom: 1px solid var(--cm-line); }
+.cm-tabs { display: flex; gap: 20px; overflow-x: auto; }
+.cm-tabs button { flex: none; padding: 6px 0 10px; margin-bottom: -1px; font-size: 14px; font-weight: 600; color: var(--cm-muted); border-bottom: 2px solid transparent; cursor: pointer; }
+.cm-tabs button span { font-weight: 400; }
+.cm-tabs button[aria-pressed="true"] { color: var(--cm-link); border-bottom-color: var(--cm-link); }
+.cm-table-wrap { overflow-x: auto; background: var(--cm-surface); border: 1px solid var(--cm-line); border-radius: 10px; }
+.cm-table { width: 100%; border-collapse: collapse; font-size: 14px; }
+.cm-table th { padding: 10px 12px; text-align: left; font-size: 11px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--cm-muted); background: var(--cm-soft); border-bottom: 1px solid var(--cm-line); white-space: nowrap; }
+.cm-table td { padding: 10px 12px; border-bottom: 1px solid var(--cm-line); vertical-align: middle; }
+.cm-table tbody tr:last-child td { border-bottom: 0; }
+.cm-table tbody tr:hover, .cm-picked { background: var(--cm-soft); }
+.cm-table input[type="checkbox"] { width: 16px; height: 16px; cursor: pointer; }
+.cm-name-btn { font-weight: 600; text-align: left; cursor: pointer; }
+.cm-name-btn:hover { color: var(--cm-link); text-decoration: underline; }
+.cm-junk { display: block; width: max-content; margin-top: 2px; padding: 0 6px; border-radius: 4px; font-size: 11px; color: var(--cm-warn); border: 1px solid var(--cm-warn); }
+.cm-preview { display: block; width: 100%; min-width: 180px; max-width: 320px; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; text-align: left; cursor: pointer; }
+.cm-table .cm-status { padding: 3px 8px; font-size: 12px; font-weight: 600; background: transparent !important; border: 1px solid var(--cm-warn) !important; color: var(--cm-warn) !important; border-radius: 999px; cursor: pointer; }
+.cm-table .cm-status-ok { border-color: var(--cm-ok) !important; color: var(--cm-ok) !important; }
+.cm-status option { background: var(--cm-surface); color: var(--cm-ink); }
+.cm-row-actions { display: flex; gap: 6px; }
+.cm-row-actions .cm-act { min-width: 32px; min-height: 32px; padding: 0 8px; justify-content: center; }
+.cm-overlay { position: fixed; inset: 0; z-index: 50; display: flex; align-items: center; justify-content: center; padding: 16px; background: var(--cm-scrim); }
+.cm-dialog { display: flex; flex-direction: column; width: 100%; max-width: 640px; max-height: 90vh; overflow: hidden; background: var(--cm-surface); border: 1px solid var(--cm-line); border-radius: 12px; box-shadow: 0 24px 60px rgb(0 0 0 / 30%); }
+.cm-head { display: flex; align-items: flex-start; gap: 12px; padding: 16px 22px; border-bottom: 1px solid var(--cm-line); }
+.cm-main { flex: 1; min-width: 0; }
+.cm-name { font-size: 18px; font-weight: 700; overflow-wrap: anywhere; }
+.cm-close { display: grid; place-items: center; width: 34px; height: 34px; border-radius: 8px; color: var(--cm-muted); cursor: pointer; }
+.cm-body { flex: 1; min-height: 0; overflow-y: auto; padding: 18px 22px; }
+.cm-message { font-size: 15px; line-height: 1.75; white-space: pre-wrap; overflow-wrap: anywhere; }
+/* Pasted rich text can carry its own colours, which would be unreadable in one of the two themes. */
+.cm-message * { color: inherit !important; background-color: transparent !important; }
+.cm-message a { color: var(--cm-link) !important; text-decoration: underline; }
+.cm-foot { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; padding: 14px 22px; border-top: 1px solid var(--cm-line); }
+.cm-act { display: inline-flex; align-items: center; gap: 8px; min-height: 38px; padding: 0 14px; font-size: 14px; font-weight: 600; border: 1px solid var(--cm-line); border-radius: 8px; cursor: pointer; }
+.cm-act:hover { background: var(--cm-soft); }
+.cm-act-primary, .cm-act-primary:hover { background: #0a65b4; border-color: #0a65b4; color: #fff; }
+.cm-act-danger { color: #ef4444; }
+.cm-empty { display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 40px 16px; color: var(--cm-muted); }
+.cm-error { padding: 10px 14px; font-size: 14px; color: #ef4444; border: 1px solid #ef4444; border-radius: 10px; }
+.cm :focus-visible { outline: 2px solid var(--cm-link); outline-offset: -2px; }
+@media (max-width: 767px) { .cm { padding: 10px; } .cm-tools select { width: 100%; } }

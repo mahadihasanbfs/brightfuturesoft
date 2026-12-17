@@ -1,68 +1,50 @@
-import React from "react";
+import { useEffect } from 'react';
+import { Check, Trash2, X } from 'lucide-react';
+import { Modal } from '../Invoice/ui';
+import { STATUS, actionsFor, fullDate, readIssue, safeHtml, typeOf } from './issue';
 
-const ViewIssue = ({ viewissue, issueDetails, setViewissue }) => {
-  return (
-    <div>
-      <div className={viewissue ? "flex" : "hidden"}>
-        <div className=" mx-auto py-20">
-          <div
-            className={`fixed  z-50 top-0 left-0 flex h-full min-h-screen w-full items-center justify-center backdrop-blur-xs bg-opacity-90 px-4 py-5 text-white ${
-              viewissue ? "block" : "hidden"
-            }`}
-          >
-            <div className="w-full max-w-[800px] max-h-[90%]  rounded-[20px]  bg-gray-900 border border-gray-700 relative pb-10 px-8 text-center md:px-[30px] ">
-              <div className="flex justify-between z-50 pt-4 items-start w-full sticky top-0  border-b">
-                <div className="pb-2 text-xl font-bold text-white text-center sm:text-2xl">
-                  <span>{issueDetails.author_name}</span>
-                  <span className="text-red-400">'s Issue</span>
-                </div>
-                <div
-                  onClick={() => setViewissue(!viewissue)}
-                  className="cursor-pointer rounded-full px-2.5 mb-2 p-1 text-2xl hover:text-red-500"
-                >
-                  <button>
-                    <svg
-                      className="text-2xl"
-                      xmlns="http://www.w3.org/2000/svg"
-                      width="24"
-                      height="24"
-                      viewBox="0 0 24 24"
-                      fill="none"
-                      stroke="currentColor"
-                      stroke-width="2"
-                      stroke-linecap="round"
-                      stroke-linejoin="round"
-                      class="lucide lucide-circle-x"
-                    >
-                      <circle cx="12" cy="12" r="10" />
-                      <path d="m15 9-6 6" />
-                      <path d="m9 9 6 6" />
-                    </svg>
-                  </button>
-                </div>
-              </div>
-              <div className="overflow-y-auto h-[90%]">
-                <h3 className="pb-2 text-xl my-4 font-bold text-green-400 sm:text-xl text-start">
-                  Subject: {issueDetails.subject}
-                </h3>
+// Our shared popup: a centred box on laptops, a bottom sheet on phones (swipe the title up for full height).
+export default function ViewIssue({ issue, userName, busy, onStatus, onDelete, onClose }) {
+      useEffect(() => {
+            const onKey = (e) => e.key === 'Escape' && onClose();
+            window.addEventListener('keydown', onKey);
+            return () => window.removeEventListener('keydown', onKey);
+      }, [onClose]);
 
-                <div className="border border-gray-700 text-start bg-gray-900 rounded pt-1 px-4 pb-2 mb-4">
-                  <p className="text-lg text-white font-semibold"> Message:</p>
+      const { type, urgency, html, shots } = readIssue(issue.body);
+      const status = STATUS[issue.status] || STATUS.pending;
+      const can = actionsFor(issue, userName);
+      const kind = typeOf(type);
 
-                 <div
- className="w-full whitespace-pre-wrap text-white"
-  dangerouslySetInnerHTML={{
-    __html: issueDetails.body,
-  }}
-/>
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
-      </div>
-    </div>
-  );
-};
-
-export default ViewIssue;
+      return (
+            <Modal className="il-modal" onClose={onClose} title={<span className="il-title">Issue #{issue.issue_number}<span className={`il-pill ${status.tone}`}>{status.icon}{status.label}</span></span>}>
+                  <div className="il-body">
+                        <h3>{issue.subject}</h3>
+                        <div className="il-meta">
+                              <span className="il-avatar" aria-hidden="true">{(issue.author_name || '?').charAt(0).toUpperCase()}</span>
+                              <div>
+                                    <strong>{issue.author_name}</strong>
+                                    <small>{fullDate(issue.issue_date)}</small>
+                              </div>
+                        </div>
+                        {(type || urgency) && (
+                              <dl className="il-facts">
+                                    {type && <div><dt>Type</dt><dd>{kind.icon}{type}</dd></div>}
+                                    {urgency && <div><dt>Urgency</dt><dd className={urgency === 'Urgent' ? 'bad' : ''}>{urgency}</dd></div>}
+                              </dl>
+                        )}
+                        <div className="il-html" dangerouslySetInnerHTML={{ __html: safeHtml(html) || '<p>No description.</p>' }} />
+                        {shots.length > 0 && (
+                              <div className="il-shots">
+                                    {shots.map((src, i) => <img key={i} src={src} alt={`Screenshot ${i + 1}`} />)}
+                              </div>
+                        )}
+                  </div>
+                  <footer className="il-foot">
+                        {can.remove && <button type="button" className="il-btn danger" disabled={busy} onClick={() => onDelete(issue)}><Trash2 size={17} /> {issue.status === 'pending' ? 'Remove' : 'Delete Issue'}</button>}
+                        {can.reject && <button type="button" className="il-btn danger" disabled={busy} onClick={() => onStatus(issue, 'rejected')}><X size={17} /> Reject</button>}
+                        {can.accept && <button type="button" className="il-btn filled" disabled={busy} onClick={() => onStatus(issue, 'approved')}><Check size={17} /> Accept Issue</button>}
+                  </footer>
+            </Modal>
+      );
+}

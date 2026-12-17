@@ -160,7 +160,7 @@ function PhoneInput({ value, onChange, countries }) {
                         setPhoneNumber(value);
                   }
             }
-            // eslint-disable-next-line
+             
       }, [value, countries]);
 
       useEffect(() => {
@@ -409,7 +409,7 @@ export default function MeetingModal({
                   }));
                   setCompanyManuallyEdited(false);
             }
-            // eslint-disable-next-line
+             
       }, [row, user]);
 
       const { data: countryList = [], isLoading: countryLoading, error: countryError } = useQuery({
@@ -422,13 +422,13 @@ export default function MeetingModal({
 
       useEffect(() => {
             setFormData((prev) => ({ ...prev, source: selectedSource }));
-            // eslint-disable-next-line
+             
       }, [selectedSource]);
 
       // When editing, show selected source from row
       useEffect(() => {
             if (row?.source) setSelectedSource(row.source);
-            // eslint-disable-next-line
+             
       }, [row]);
 
       const handleChange = (e) => {
@@ -507,8 +507,8 @@ export default function MeetingModal({
       if (!open) return null;
 
       return (
-            <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center p-4 z-50">
-                  <div className="bg-gray-800 rounded-xl shadow-2xl border border-gray-700 w-full max-w-4xl">
+            <div className="dm-overlay fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center p-4 z-50">
+                  <div className="dm-panel bg-gray-800 rounded-xl shadow-2xl border border-gray-700 w-full max-w-4xl">
                         <div className="p-6 border-b border-gray-700">
                               <div className="flex items-center justify-between">
                                     <h2 className="text-2xl font-bold text-white">

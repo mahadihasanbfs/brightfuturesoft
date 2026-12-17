@@ -25,6 +25,7 @@ export default function MyPerformance() {
       const failed = results.find((r) => r.error);
       if (failed) return <Empty>{failed.error.message}</Empty>;
       if (loading) return <Empty>Loading…</Empty>;
+      if (results.some((r) => !r.data?.days)) return <Empty>Some months did not load. Refresh the page and try again.</Empty>;
 
       const trend = months.map((m, i) => {
             const s = results[i].data.summary;

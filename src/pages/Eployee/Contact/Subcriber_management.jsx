@@ -124,8 +124,8 @@ const SubscribersTable = () => {
             }
 
             return (
-                  <div className="fixed inset-0 bg-gray-900/90 bg-opacity-40 z-50 flex items-center justify-center p-4">
-                        <form onSubmit={handleOpenMailApp} className="bg-gray-900 border border-gray-700 border-opacity-20 rounded-lg shadow-xl w-full max-w-4xl  flex flex-col">
+                  <div className="dm-overlay fixed inset-0 bg-gray-900/90 bg-opacity-40 z-50 flex items-center justify-center p-4">
+                        <form onSubmit={handleOpenMailApp} className="dm-panel bg-gray-900 border border-gray-700 border-opacity-20 rounded-lg shadow-xl w-full max-w-4xl  flex flex-col">
                               <div className="flex justify-between items-center p-4 border-b border-gray-700">
                                     <h2 className="text-xl font-semibold">Compose Email</h2>
                                     <button onClick={closeModal} className="text-gray-500 hover:text-gray-700">

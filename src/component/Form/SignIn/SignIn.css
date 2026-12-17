@@ -1,0 +1,98 @@
+/* Sign-in page on Material 3 principles with the company blue: always white, outlined fields, pill buttons. */
+.si {
+  --si-ink: #101828; --si-muted: #55627a; --si-line: #c3cddd; --si-primary: #0a65b4; --si-primary-dark: #08528f;
+  --si-tint: rgb(10 101 180 / 8%); --si-wash: #f1f6fe; --si-edge: #e4ebf6; --si-error: #b3261e;
+  box-sizing: border-box; display: grid; min-height: 100vh; min-height: 100dvh; place-items: center; padding: 32px;
+  background: #f7f9fd; color: var(--si-ink); color-scheme: light; font-family: "Google Sans", Roboto, system-ui, -apple-system, "Segoe UI", sans-serif;
+}
+.si-shell { display: grid; width: 100%; max-width: 1120px; min-height: 680px; grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr); padding: 12px; background: #fff; border: 1px solid var(--si-edge); border-radius: 36px; box-shadow: 0 1px 2px rgb(16 24 40 / 5%), 0 32px 64px -32px rgb(16 62 120 / 22%); }
+
+.si-aside { position: relative; display: flex; min-width: 0; flex-direction: column; justify-content: space-between; gap: 32px; overflow: hidden; padding: 40px; background: var(--si-wash); border-radius: 26px; isolation: isolate; }
+.si-aside::before, .si-aside::after { content: ""; position: absolute; z-index: -1; border-radius: 50%; }
+.si-aside::before { width: 420px; height: 420px; top: -190px; right: -150px; background: #dbe9ff; }
+.si-aside::after { width: 260px; height: 260px; bottom: -130px; left: -80px; background: #e2f3ec; }
+.si-logo { width: auto; height: 40px; align-self: flex-start; }
+.si-pitch h2 { margin: 0; font-size: clamp(32px, 3.4vw, 46px); font-weight: 600; line-height: 1.12; letter-spacing: -0.025em; color: var(--si-ink); }
+.si-pitch em { display: block; font-style: normal; color: var(--si-primary); }
+.si-pitch p { max-width: 380px; margin-top: 14px; font-size: 16px; line-height: 1.55; color: var(--si-muted); }
+.si-preview { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.si-tile { display: flex; min-width: 0; flex-direction: column; align-items: flex-start; padding: 18px; background: #fff; border-radius: 20px; box-shadow: 0 10px 24px -16px rgb(16 62 120 / 35%); }
+.si-tile-wide { grid-column: 1 / -1; flex-direction: row; align-items: center; gap: 14px; }
+.si-tile-wide div { display: flex; flex: 1; min-width: 0; flex-direction: column; }
+.si-tile-wide b { display: inline-flex; flex: none; align-items: center; gap: 4px; padding: 6px 12px; font-size: 12px; font-weight: 600; color: #0f6b45; background: #e3f5ec; border-radius: 999px; }
+.si-tile strong { font-size: 15px; font-weight: 600; }
+.si-tile small { font-size: 13px; color: var(--si-muted); }
+.si-chip { display: grid; place-items: center; flex: none; width: 42px; height: 42px; border-radius: 13px; background: #dbe9ff; color: var(--si-primary); }
+.si-tile:not(.si-tile-wide) .si-chip { margin-bottom: 14px; }
+.si-green { background: #e3f5ec; color: #0f6b45; }
+.si-amber { background: #fdf0d8; color: #8a5300; }
+
+.si-main { display: flex; min-width: 0; flex-direction: column; align-items: center; justify-content: center; gap: 28px; padding: 32px 24px 16px; }
+.si-head, .si-form { width: 100%; max-width: 384px; }
+.si-main > .si-head { margin-top: auto; }
+.si h1 { margin: 0; font-size: 34px; font-weight: 600; line-height: 1.2; letter-spacing: -0.02em; color: var(--si-ink); }
+.si-head p { margin-top: 8px; font-size: 16px; color: var(--si-muted); }
+.si-logo-small { display: none; }
+
+.si-form { position: relative; }
+.si-form form { display: flex; flex-direction: column; gap: 16px; }
+.si-field { position: relative; }
+.si-field input { box-sizing: border-box; width: 100%; height: 58px; padding: 0 52px 0 48px; font: inherit; font-size: 16px; color: var(--si-ink); background: #fff; border: 1px solid var(--si-line); border-radius: 14px; outline: 0; transition: border-color .15s, box-shadow .15s; }
+.si-field input:hover { border-color: #8b9ab3; }
+.si-field input:focus { border-color: var(--si-primary); box-shadow: 0 0 0 4px rgb(10 101 180 / 14%), inset 0 0 0 1px var(--si-primary); }
+.si-field input:-webkit-autofill { -webkit-text-fill-color: var(--si-ink); -webkit-box-shadow: 0 0 0 100px #fff inset; }
+.si-lead-icon { position: absolute; top: 19px; left: 16px; color: var(--si-muted); pointer-events: none; }
+.si-field:focus-within .si-lead-icon { color: var(--si-primary); }
+.si-field label { position: absolute; top: 18px; left: 44px; padding: 0 4px; font-size: 16px; line-height: 22px; color: var(--si-muted); background: #fff; border-radius: 4px; pointer-events: none; transition: top .15s, left .15s, font-size .15s, color .15s; }
+.si-field input:focus + label, .si-field input:not(:placeholder-shown) + label, .si-field input:-webkit-autofill + label { top: -9px; left: 12px; font-size: 12px; font-weight: 500; line-height: 18px; }
+.si-field input:focus + label { color: var(--si-primary); }
+.si-eye { position: absolute; top: 7px; right: 6px; display: grid; place-items: center; width: 44px; height: 44px; border-radius: 50%; color: var(--si-muted); cursor: pointer; }
+.si-eye:hover { background: var(--si-tint); }
+.si-link { font-size: 14px; font-weight: 600; color: var(--si-primary); }
+.si-link:hover { text-decoration: underline; }
+.si-forgot { align-self: flex-end; margin-top: -4px; padding: 4px 0; }
+.si-error { padding: 12px 14px; font-size: 14px; color: var(--si-error); background: #fdeceb; border-radius: 12px; }
+.si-btn { display: inline-flex; align-items: center; justify-content: center; gap: 10px; width: 100%; height: 54px; font: inherit; font-size: 15px; font-weight: 600; border: 1px solid transparent; border-radius: 999px; cursor: pointer; transition: background .2s, box-shadow .2s, transform .1s; }
+.si-btn:active:not(:disabled) { transform: scale(.985); }
+.si-btn:disabled { opacity: .55; cursor: default; }
+.si-filled { color: #fff; background: var(--si-primary); box-shadow: 0 10px 20px -12px rgb(10 101 180 / 80%); }
+.si-filled:hover:not(:disabled) { background: var(--si-primary-dark); }
+.si-outlined { color: var(--si-ink); background: #fff; border-color: var(--si-line); }
+.si-outlined svg { color: var(--si-primary); }
+.si-outlined:hover:not(:disabled) { background: var(--si-wash); }
+.si-or { display: flex; align-items: center; gap: 12px; font-size: 13px; color: var(--si-muted); }
+.si-or::before, .si-or::after { content: ""; flex: 1; height: 1px; background: var(--si-edge); }
+.si-help { margin-top: 24px; font-size: 14px; text-align: center; color: var(--si-muted); }
+.si-progress { position: absolute; top: -14px; right: 0; left: 0; height: 4px; overflow: hidden; border-radius: 4px; background: var(--si-tint); }
+.si-progress::after { content: ""; display: block; width: 40%; height: 100%; background: var(--si-primary); animation: si-slide 1.2s ease-in-out infinite; }
+@keyframes si-slide { from { transform: translateX(-100%); } to { transform: translateX(250%); } }
+.si-legal { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px 20px; margin-top: auto; font-size: 12px; color: var(--si-muted); }
+.si-legal span { display: inline-flex; align-items: center; gap: 5px; }
+.si :focus-visible { outline: 2px solid var(--si-primary); outline-offset: 2px; }
+.si-field input:focus-visible { outline: 0; }
+
+@media (max-width: 960px) {
+  .si { display: flex; align-items: stretch; justify-content: center; padding: 24px; }
+  .si-shell { display: flex; max-width: 480px; min-height: 0; flex-direction: column; }
+  .si-aside { display: none; }
+  .si-main { flex: 1; }
+  .si-head { text-align: center; }
+  .si-logo-small { display: block; height: 44px; margin: 0 auto 28px; }
+}
+/* Phones: tinted brand header with the form on a white sheet that rises over it. */
+@media (max-width: 600px) {
+  .si { padding: 0; background: var(--si-wash); }
+  .si-shell { max-width: none; padding: 0; background: transparent; border: 0; border-radius: 0; box-shadow: none; }
+  .si-main { justify-content: flex-start; gap: 0; padding: 0; }
+  .si-main > .si-head { position: relative; margin: 0; overflow: hidden; padding: calc(36px + env(safe-area-inset-top)) 24px 60px; isolation: isolate; max-width: none; }
+  .si-head::before, .si-head::after { content: ""; position: absolute; z-index: -1; border-radius: 50%; }
+  .si-head::before { width: 230px; height: 230px; top: -110px; right: -80px; background: #dbe9ff; }
+  .si-head::after { width: 150px; height: 150px; bottom: -60px; left: -60px; background: #dff2ea; }
+  .si-logo-small { height: 46px; margin-bottom: 24px; }
+  .si h1 { font-size: 30px; }
+  .si-form { box-sizing: border-box; max-width: none; flex: 1; padding: 32px 24px 8px; background: #fff; border-radius: 32px 32px 0 0; box-shadow: 0 -10px 30px -20px rgb(16 62 120 / 35%); }
+  .si-progress { top: 14px; right: 24px; left: 24px; }
+  .si-legal { width: 100%; margin: 0; padding: 16px 24px calc(20px + env(safe-area-inset-bottom)); background: #fff; }
+}
+@media (max-height: 640px) and (max-width: 600px) { .si-main > .si-head { padding-top: calc(20px + env(safe-area-inset-top)); padding-bottom: 44px; } .si-logo-small { margin-bottom: 14px; } }
+@media (prefers-reduced-motion: reduce) { .si-progress::after { animation: none; width: 100%; } .si-field input, .si-field label, .si-btn { transition: none; } }

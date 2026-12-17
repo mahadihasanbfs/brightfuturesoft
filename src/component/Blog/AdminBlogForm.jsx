@@ -1,9 +1,13 @@
 import JoditEditor from 'jodit-react';
-import React, { useContext, useEffect, useState } from 'react';
+import React, { useContext, useEffect, useRef, useState } from 'react';
+import { useQueryClient } from '@tanstack/react-query';
+import { Modal, confirm } from '../../pages/Eployee/Invoice/ui';
+import { ArrowLeft, Image as ImageIcon, ImagePlus, Loader2, PenLine, Save, Send } from 'lucide-react';
+import './AdminBlogForm.css';
 import Swal from 'sweetalert2';
 import uploadImage from '../../Hook/ImageUpload';
 import { base_url } from '../../layout/Title';
-import { useNavigate, useParams } from 'react-router-dom';
+import { Link, useNavigate, useParams } from 'react-router-dom';
 import { AuthContext } from '../../context/UseContext/AuthProvider';
 
 const dataUriToFile = async (src, i) => {
@@ -30,15 +34,35 @@ const replaceInlineImages = async (html) => {
       return doc.body.innerHTML;
 };
 
-const AdminBlogForm = () => {
+// Kept outside the component: a new object on each render rebuilds the editor and loses what was typed.
+const EDITOR_CONFIG = {
+      height: 440,
+      minHeight: 320,
+      toolbarSticky: false,
+      toolbarAdaptive: false,
+      placeholder: 'Write your story…',
+      uploader: { insertImageAsBase64URI: true },
+      showCharsCounter: false,
+      showWordsCounter: false,
+      showXPathInStatusbar: false,
+      buttons: ['paragraph', 'bold', 'italic', 'underline', 'brush', '|', 'ul', 'ol', 'align', '|', 'link', 'image', 'table', '|', 'undo', 'redo'],
+};
+
+// With onClose it is a popup over the blog list; without it, a page (direct links).
+const AdminBlogForm = ({ url: popupUrl, onClose }) => {
       const { user } = useContext(AuthContext);
 
       const [previewUrl, setPreviewUrl] = useState(null);
       const [fileName, setFileName] = useState('');
+      const [title, setTitle] = useState(null); // null until typed, so the saved title shows
       const [loading, setLoading] = useState(false)
 
       // Edit mode: /dashboard/blog-management/edit/:url
-      const { url: editUrl } = useParams();
+      const params = useParams();
+      const editUrl = onClose ? popupUrl : params.url;
+      const [tab, setTab] = useState('write'); // phones show one part at a time
+      const dirty = useRef(false);
+      const queryClient = useQueryClient();
       const isEdit = Boolean(editUrl);
       const [blog, setBlog] = useState(null);
       const [loadingBlog, setLoadingBlog] = useState(isEdit);
@@ -73,6 +97,8 @@ const AdminBlogForm = () => {
       };
 
       const navigate = useNavigate()
+      const leave = () => (onClose ? onClose() : navigate('/dashboard/blog-management'));
+      const close = async () => (!dirty.current || await confirm('Your changes are not saved.', 'Discard')) && leave();
 
       const dataSubmit = async (event) => {
             setLoading(true)
@@ -83,6 +109,12 @@ const AdminBlogForm = () => {
             const meta_tag = title
             let message = form.message.value
             let photo = '';
+            if (!isEdit && !image) {
+                  setLoading(false)
+                  setTab('cover')
+                  Swal.fire('Add a cover picture', 'A new blog needs one before it can be published.', 'info')
+                  return
+            }
             if (image) {
                   photo = await uploadImage(image);
                   if (!photo) {
@@ -155,8 +187,8 @@ const AdminBlogForm = () => {
                         setLoading(false)
                         if (data.success) {
                               Swal.fire(isEdit ? 'Blog Updated Successfully' : 'Blog Published Successfully', ' ', 'success')
-                              form.reset()
-                              navigate('/dashboard/blog-management')
+                              queryClient.invalidateQueries({ queryKey: ['blog_data'] })
+                              leave()
                         } else {
                               Swal.fire(isEdit ? 'Failed to update blog' : 'Failed to publish blog', data.message || '', 'error')
                         }
@@ -170,105 +202,64 @@ const AdminBlogForm = () => {
       }
 
 
-      return (
-            <div className='py-20 bg-gray-900 text-white '>
-                  <div className=' mx-auto sm:max-w-xl md:max-w-full lg:max-w-screen-xl md:px-24 lg:px-8'>
+      const shownTitle = title ?? blog?.title ?? '';
 
-                        <h1 className='text-2xl font-bold mt-10 text-center'>{isEdit ? 'Edit blog' : 'Publish a blog for you and next'}</h1>
-                        {loadingBlog ? <p className='text-center mt-10'>Loading blog...</p> : (isEdit && !blog) ? null :
-                        <div className='p-10 border-2 rounded-xl m-10' >
-                              <form onSubmit={dataSubmit} className="space-y-4 text-black">
-                                    <div>
-                                          <label className="sr-only" htmlFor="title">
-                                                Title
+      const content = (
+            <div className='bf'>
+                  {loadingBlog ? <p className='bf-state'><Loader2 size={22} className='animate-spin' /> Loading blog…</p>
+                        : (isEdit && !blog) ? <p className='bf-state'>This blog was not found.</p>
+                        : <form onSubmit={dataSubmit} onInput={() => { dirty.current = true; }}>
+                              {!onClose && <header className='bf-top'>
+                                    <Link to='/dashboard/blog-management' className='bf-back' aria-label='Back to blogs'><ArrowLeft size={20} /></Link>
+                                    <h1>{isEdit ? 'Edit blog' : 'New blog'}</h1>
+                              </header>}
+
+                              <div className='bf-tabs' role='group' aria-label='Part of the blog'>
+                                    <button type='button' aria-pressed={tab === 'write'} onClick={() => setTab('write')}><PenLine size={16} /> Write</button>
+                                    <button type='button' aria-pressed={tab === 'cover'} onClick={() => setTab('cover')}><ImageIcon size={16} /> Cover</button>
+                              </div>
+
+                              <div className='bf-grid' data-tab={tab}>
+                                    <section className='bf-main'>
+                                          <label className='bf-title'>
+                                                <span>Title <em>{shownTitle.length} characters</em></span>
+                                                <textarea required rows={2} id='title' name='title' placeholder='Give your blog a clear title' defaultValue={blog?.title} onChange={(e) => setTitle(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && e.preventDefault()} />
                                           </label>
-                                          <input required
-                                                className="w-full rounded-lg bg-gray-800 border text-white border-gray-200 p-3 text-sm"
-                                                placeholder="Title"
-                                                defaultValue={blog?.title}
-                                                type="text"
-                                                id="title"
-                                                name='title'
-                                          />
-                                    </div>
-                                    <div>
+                                          <div className='bf-editor'>
+                                                <JoditEditor value={blog?.message || ''} config={EDITOR_CONFIG} name='message' id='message' />
+                                          </div>
+                                    </section>
 
-                                          <label
-                                                htmlFor="dropzone-file"
-                                                className="flex flex-col items-center w-full  p-5 mx-auto mt-2 text-center bg-gray-900 border-2 border-gray-700 border-dashed cursor-pointer  rounded-xl"
-                                          >
-                                                {previewUrl ? <img src={previewUrl} alt="File Preview" className="mt-2 w-8 h-8" /> :
-                                                      <svg
-                                                            xmlns="http://www.w3.org/2000/svg"
-                                                            fill="none"
-                                                            viewBox="0 0 24 24"
-                                                            strokeWidth="1.5"
-                                                            stroke="currentColor"
-                                                            className="w-8 h-8 text-gray-500 dark:text-gray-400"
-                                                      >
-                                                            <path
-                                                                  strokeLinecap="round"
-                                                                  strokeLinejoin="round"
-                                                                  d="M12 16.5V9.75m0 0l3 3m-3-3l-3 3M6.75 19.5a4.5 4.5 0 01-1.41-8.775 5.25 5.25 0 0110.233-2.33 3 3 0 013.758 3.848A3.752 3.752 0 0118 19.5H6.75z"
-                                                            />
-                                                      </svg>
-                                                }
-                                                <h2 className="mt-1 font-medium tracking-wide text-gray-700 dark:text-gray-200">
-                                                      {fileName ? fileName : ' Upload Picture'}
-                                                </h2>
-                                                <p className="mt-2 text-xs tracking-wide text-gray-500 dark:text-gray-400">
-                                                      Upload Your Photo Only.
-                                                </p>
-                                                <input required={!isEdit}
-                                                      id="dropzone-file"
-                                                      type="file"
-                                                      accept='image/*,application/pdf'
-                                                      name='photo'
-                                                      className="hidden"
-                                                      onChange={handleFileChange}
-                                                />
+                                    <aside className='bf-side'>
+                                          <h2>Cover picture</h2>
+                                          <label className={`bf-cover ${previewUrl ? 'bf-has' : ''}`}>
+                                                {previewUrl ? <img src={previewUrl} alt='Cover preview' /> : <><ImagePlus size={30} /><strong>Add a picture</strong><small>Click or drop it here</small></>}
+                                                {previewUrl && <span><ImagePlus size={16} /> Change picture</span>}
+                                                <input type='file' accept='image/*' name='photo' onChange={handleFileChange} aria-label='Cover picture' />
                                           </label>
+                                          <p className='bf-hint'>{fileName || 'Wide pictures (16:9) look best.'}</p>
+                                          <h2>Card preview</h2>
+                                          <article className='bf-preview'>
+                                                {previewUrl ? <img src={previewUrl} alt='' /> : <div><ImageIcon size={26} /></div>}
+                                                <strong>{shownTitle || 'Your title appears here'}</strong>
+                                                <small>{blog?.date || new Date().toDateString()}</small>
+                                          </article>
+                                    </aside>
+                              </div>
 
-                                          {/* Display the file preview */}
-
-                                    </div>
-
-                                    <div>
-
-                                          <JoditEditor value={blog?.message || ''} config={{
-                                                readonly: false,
-                                                theme: "dark",
-                                                height: 200,
-                                                style: {
-                                                      backgroundColor: "#1f2937",
-                                                      color: "#ffffff",
-                                                },
-                                                toolbarSticky: false,
-                                                toolbarAdaptive: false,
-                                                toolbarButtonSize: "small",
-                                               
-                                                uploader: {
-                                                      insertImageAsBase64URI: true,
-                                                },
-                                                removeButtons: ["source", "video", "fullsize", "about"],
-                                          }}
-                                                name='message'
-                                                id="message" rows={20} className='rounded  h-[510px] t jodit-editor' />
-                                    </div>
-                                    <div className="mt-4">
-                                          <button
-                                                type="submit"
-                                                className="inline-block w-full rounded-lg bg-[#1c65b4] px-5 py-3 font-medium text-white sm:w-auto"
-                                          >
-                                                {loading ? 'Loading..' : isEdit ? 'Update Blog' : 'Publish Blog'}
-                                          </button>
-                                    </div>
-                              </form>
-
-                        </div>}
-                  </div>
+                              <footer className='bf-bar'>
+                                    <p>{isEdit ? `Published ${blog.date || ''} · the link stays the same` : 'Not published yet'}</p>
+                                    <button type='button' className='bf-btn bf-plain' onClick={close}>Cancel</button>
+                                    <button type='submit' className='bf-btn bf-primary' disabled={loading}>
+                                          {loading ? <Loader2 size={17} className='animate-spin' /> : isEdit ? <Save size={17} /> : <Send size={17} />}
+                                          {loading ? 'Saving…' : isEdit ? 'Update' : 'Publish'}
+                                    </button>
+                              </footer>
+                        </form>}
             </div>
       );
+
+      return onClose ? <Modal title={isEdit ? 'Edit blog' : 'New blog'} onClose={close} className='bf-modal'>{content}</Modal> : content;
 };
 
 export default AdminBlogForm;

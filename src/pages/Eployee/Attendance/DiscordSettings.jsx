@@ -1,9 +1,10 @@
+import { TextField, TimeField } from '../Sales/fields';
 import { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { CheckCircle2, Send, TriangleAlert } from 'lucide-react';
 import Swal from 'sweetalert2';
 import { base_url } from '../../../layout/Title';
-import { Empty, Field, btnGhost, btnPrimary, card, input, toastError } from '../Invoice/ui';
+import { Empty, btnGhost, btnPrimary, card, toastError } from '../Invoice/ui';
 
 const api = async (path, { method = 'GET', body } = {}) => {
       const token = localStorage.getItem('token');
@@ -19,7 +20,7 @@ const api = async (path, { method = 'GET', body } = {}) => {
 
 const Toggle = ({ checked, onChange, label, hint }) => (
       <label className="flex cursor-pointer items-start gap-3">
-            <input type="checkbox" className="mt-1" checked={checked} onChange={(e) => onChange(e.target.checked)} />
+            <input type="checkbox" role="switch" className="sf-switch" checked={checked} onChange={(e) => onChange(e.target.checked)} />
             <span><span className="block text-sm font-medium text-gray-100">{label}</span>{hint && <span className="block text-xs text-gray-500">{hint}</span>}</span>
       </label>
 );
@@ -50,9 +51,8 @@ export default function DiscordSettings() {
                               <p className="mt-1 text-sm text-gray-400">In Discord: channel settings → Integrations → Webhooks → New Webhook → Copy Webhook URL. Paste it here.</p>
                         </div>
                         <form onSubmit={(e) => { e.preventDefault(); if (webhook.trim()) patch({ webhookUrl: webhook }); }} className="space-y-3">
-                              <Field label="Webhook URL">
-                                    <input className={input} type="password" autoComplete="off" placeholder={s.hasWebhook ? `Connected: ${s.webhookMasked}` : 'https://discord.com/api/webhooks/…'} value={webhook} onChange={(e) => setWebhook(e.target.value)} />
-                              </Field>
+                              <TextField label="Webhook URL" type="password" autoComplete="off" value={webhook} onChange={(e) => setWebhook(e.target.value)} />
+                              {s.hasWebhook && <p className="text-xs text-gray-500">Connected: {s.webhookMasked}</p>}
                               <div className="flex flex-wrap gap-2">
                                     <button className={btnPrimary} disabled={!webhook.trim() || save.isPending}>{s.hasWebhook ? 'Replace webhook' : 'Connect'}</button>
                                     {s.hasWebhook && <button type="button" className={btnGhost} disabled={test.isPending} onClick={() => test.mutate()}><Send size={14} /> {test.isPending ? 'Sending…' : 'Send test message'}</button>}
@@ -66,9 +66,7 @@ export default function DiscordSettings() {
                         <h3 className="font-semibold">Daily report</h3>
                         <fieldset disabled={!s.hasWebhook || save.isPending} className="space-y-4">
                               <Toggle checked={s.enabled} onChange={(v) => patch({ enabled: v })} label="Send a report to Discord every working day" hint="Skips Friday and Saturday." />
-                              <Field label="Send at (Bangladesh time)">
-                                    <input type="time" className={`${input} !w-auto`} value={s.time} onChange={(e) => patch({ time: e.target.value })} />
-                              </Field>
+                              <TimeField className="sm:w-64" label="Send at (Bangladesh time)" value={s.time} onChange={(time) => patch({ time })} />
                               <div className="space-y-3">
                                     <p className="text-xs font-semibold uppercase tracking-wide text-gray-400">Include</p>
                                     <Toggle checked={s.sections.attendance} onChange={(v) => patch({ sections: { ...s.sections, attendance: v } })} label="Attendance" hint="Present, late, on leave and no check-in, with names." />
@@ -77,9 +75,7 @@ export default function DiscordSettings() {
                               </div>
                               <Toggle checked={s.checkoutReports} onChange={(v) => patch({ checkoutReports: v })} label="Post each daily report when someone checks out" hint="Name, in and out times, hours worked and the report they wrote, sent the moment they check out." />
                               <Toggle checked={s.reminder} onChange={(v) => patch({ reminder: v })} label="Remind people to end their day" hint="Names everyone who checked in but has not pressed End day or written a report." />
-                              <Field label="Reminder time (Bangladesh time)">
-                                    <input type="time" className={`${input} !w-auto`} value={s.reminderTime} onChange={(e) => patch({ reminderTime: e.target.value })} />
-                              </Field>
+                              <TimeField className="sm:w-64" label="Reminder time (Bangladesh time)" value={s.reminderTime} onChange={(reminderTime) => patch({ reminderTime })} />
                               <Toggle checked={s.leaveEvents} onChange={(v) => patch({ leaveEvents: v })} label="Instant leave notices" hint="Post right away when someone requests leave and when it is approved or rejected." />
                         </fieldset>
                         <div className="flex flex-wrap items-center gap-3 border-t border-white/10 pt-4">

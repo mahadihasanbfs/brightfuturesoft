@@ -13,6 +13,7 @@ export const PAGE_GROUPS = [
                   ['/dashboard/client_meetings', 'Client Meeting'],
                   ['/dashboard/meeting_management', 'Meeting'],
                   ['/dashboard/mail', 'Web Mail'],
+                  ['/dashboard/whatsapp', 'WhatsApp'],
                   ['/dashboard/my-payslips', 'My Payslips'],
                   ['/dashboard/sales', 'Software Sales'],
             ],
@@ -20,6 +21,7 @@ export const PAGE_GROUPS = [
       {
             title: 'Management',
             pages: [
+                  ['/dashboard/social-handle', 'Social Handle'],
                   ['/dashboard/blog-management', 'Blog Management'],
                   ['/dashboard/job-management', 'Job Post'],
                   ['/dashboard/project-management', 'Project Management'],

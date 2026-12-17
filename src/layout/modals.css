@@ -1,0 +1,45 @@
+/* One look for every dashboard popup. Overlays carry .dm-overlay, their boxes .dm-panel. */
+.dm-overlay { background-color: rgba(5, 10, 20, .64) !important; backdrop-filter: blur(8px); animation: dm-fade .16s ease-out; }
+.dm-panel { background-color: #111a2e !important; border: 1px solid rgba(148, 163, 184, .18) !important; border-radius: 20px !important; box-shadow: 0 40px 90px -30px rgba(2, 6, 23, .75) !important; animation: dm-pop .22s cubic-bezier(.2, .8, .2, 1); }
+.dm-panel :is(h1, h2) { letter-spacing: -.01em; }
+.dm-panel :is(input:not([type=checkbox], [type=radio]), select, textarea) { border-radius: 12px; }
+.dm-panel :is(input:not([type=checkbox], [type=radio]), select, textarea):focus { outline: none; border-color: #3b82f6; box-shadow: 0 0 0 4px rgba(59, 130, 246, .18); }
+.dm-panel button { border-radius: 10px; }
+.dm-panel button:focus-visible { outline: 2px solid #3b82f6; outline-offset: 2px; }
+.dash-light .dm-panel { background-color: #fff !important; border-color: #E1E9F2 !important; box-shadow: 0 40px 90px -36px rgba(10, 44, 77, .45) !important; }
+
+/* Phones: popups slide up as a sheet and scroll inside themselves. */
+@media (max-width: 639px) {
+      .dm-overlay { padding: 0 !important; align-items: flex-end !important; }
+      .dm-panel { width: 100% !important; max-width: 100% !important; max-height: 92dvh; overflow-y: auto; margin: 0 !important; border-radius: 22px 22px 0 0 !important; padding-bottom: env(safe-area-inset-bottom); animation-name: dm-up; }
+}
+
+/* Phones: centring wrappers inside an overlay also drop the sheet to the bottom, and sheets get a grab handle. */
+@media (max-width: 639px) {
+      .dm-wrap { padding: 0 !important; align-items: flex-end !important; }
+      .dm-panel::before { content: ""; display: block; flex: none; width: 40px; height: 4px; margin: 8px auto 0; border-radius: 4px; background: rgba(148, 163, 184, .5); }
+}
+
+/* SweetAlert boxes opened from the dashboard. */
+body:has(.dash-root) .swal2-popup { background: #111a2e; color: #e2e8f0; border: 1px solid rgba(148, 163, 184, .18); border-radius: 20px; }
+body:has(.dash-root) .swal2-title, body:has(.dash-root) .swal2-html-container { color: inherit; }
+body:has(.dash-root) .swal2-actions button { border-radius: 10px; font-weight: 600; }
+body:has(.dash-light) .swal2-popup { background: #fff; color: #142235; border-color: #E1E9F2; }
+body:has(.dash-root) .swal2-container.swal2-backdrop-show { background: rgba(5, 10, 20, .64); backdrop-filter: blur(8px); }
+
+@keyframes dm-fade { from { opacity: 0; } }
+@keyframes dm-pop { from { opacity: 0; transform: translateY(10px) scale(.975); } }
+@keyframes dm-up { from { transform: translateY(100%); } }
+@media (prefers-reduced-motion: reduce) { .dm-overlay, .dm-panel { animation: none !important; } }
+
+/* The phone tab bar must not cover an open popup. */
+body:has(.dm-overlay) .dash-tabbar { display: none; }
+
+/* Sheet with a draggable title: the handle sits in the title area, and a swipe up fills the screen. */
+@media (max-width: 639px) {
+      .dm-panel:has(> .dm-head)::before { display: none; }
+      .dm-panel > .dm-head { position: relative; touch-action: none; user-select: none; padding-top: 22px !important; }
+      .dm-panel > .dm-head::before { content: ""; position: absolute; top: 8px; left: 50%; width: 40px; height: 4px; margin-left: -20px; border-radius: 4px; background: rgba(148, 163, 184, .55); }
+      .dm-overlay .dm-panel[data-full] { height: 100dvh; max-height: 100dvh; border-radius: 0 !important; }
+      .dm-overlay .dm-panel[data-full] > .dm-head { padding-top: calc(22px + env(safe-area-inset-top)) !important; }
+}

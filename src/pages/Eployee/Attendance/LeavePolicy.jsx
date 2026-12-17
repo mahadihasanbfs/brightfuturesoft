@@ -1,9 +1,10 @@
+import { DateField, TextField } from '../Sales/fields';
 import { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Plus, Trash2 } from 'lucide-react';
 import Swal from 'sweetalert2';
 import { api } from './api';
-import { Empty, Field, btnPrimary, card, input, toastError } from '../Invoice/ui';
+import { Empty, btnPrimary, card, toastError } from '../Invoice/ui';
 
 const TYPES = [
       ['casual', 'Casual leave', 'Personal work, usually 6-12 days a year.'],
@@ -43,19 +44,19 @@ function Form({ policy }) {
                               <p className="mt-1 text-sm text-gray-400">Days per person per calendar year, counted in working days. Once a limit is used up, no more can be requested.</p>
                         </div>
                         {TYPES.map(([t, label, hint]) => (
-                              <Field key={t} label={label}>
-                                    <input type="number" min={0} max={366} className={`${input} !w-32`} required value={quotas[t]} onChange={(e) => setQuotas((q) => ({ ...q, [t]: e.target.value }))} />
+                              <div key={t}>
+                                    <TextField className="sm:w-64" label={label} type="number" min={0} max={366} required value={quotas[t]} onChange={(e) => setQuotas((q) => ({ ...q, [t]: e.target.value }))} />
                                     <span className="mt-1 block text-xs text-gray-500">{hint}</span>
-                              </Field>
+                              </div>
                         ))}
-                        <Field label="Late arrivals per day of salary deducted">
-                              <input type="number" min={0} max={31} className={`${input} !w-32`} value={late} onChange={(e) => setLate(e.target.value)} />
+                        <div>
+                              <TextField className="sm:w-72" label="Late days per salary day deducted" type="number" min={0} max={31} value={late} onChange={(e) => setLate(e.target.value)} />
                               <span className="mt-1 block text-xs text-gray-500">Every this many late days (after 10:15) costs one day's pay. 0 = no late deduction.</span>
-                        </Field>
-                        <Field label="Weekend / holiday work bonus (%)">
-                              <input type="number" min={0} max={500} className={`${input} !w-32`} value={bonus} onChange={(e) => setBonus(e.target.value)} />
+                        </div>
+                        <div>
+                              <TextField className="sm:w-72" label="Weekend / holiday work bonus (%)" type="number" min={0} max={500} value={bonus} onChange={(e) => setBonus(e.target.value)} />
                               <span className="mt-1 block text-xs text-gray-500">Working on a weekend or holiday pays that day's salary plus this much extra.</span>
-                        </Field>
+                        </div>
                   </div>
 
                   <div className={`${card} space-y-4 p-6`}>
@@ -64,8 +65,8 @@ function Form({ policy }) {
                               <p className="mt-1 text-sm text-gray-400">Not a working day: no absent mark, no leave counted, and working that day earns the bonus.</p>
                         </div>
                         <div className="flex flex-wrap items-end gap-2">
-                              <Field label="Date"><input type="date" className={input} value={draft.date} onChange={(e) => setDraft((d) => ({ ...d, date: e.target.value }))} /></Field>
-                              <Field label="Name" className="min-w-40 flex-1"><input className={input} maxLength={60} placeholder="Eid, Victory Day…" value={draft.name} onChange={(e) => setDraft((d) => ({ ...d, name: e.target.value }))} /></Field>
+                              <DateField className="w-full sm:w-60" label="Date" min="" value={draft.date} onChange={(date) => setDraft((d) => ({ ...d, date }))} />
+                              <TextField className="min-w-40 flex-1" label="Holiday name" maxLength={60} value={draft.name} onChange={(e) => setDraft((d) => ({ ...d, name: e.target.value }))} />
                               <button type="button" className={btnPrimary} disabled={!draft.date} onClick={addHoliday}><Plus size={15} /> Add</button>
                         </div>
                         {holidays.length === 0 ? <p className="text-sm text-gray-500">No holidays added.</p> : (

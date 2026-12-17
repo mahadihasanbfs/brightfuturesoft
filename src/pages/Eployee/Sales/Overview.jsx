@@ -1,78 +1,88 @@
 import { useQuery } from '@tanstack/react-query';
-import { Bar, BarChart, CartesianGrid, Cell, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
-import { BadgeCheck, CalendarClock, MapPinned, Percent, TrendingUp } from 'lucide-react';
-import { Empty, Row, Stat, Table, Td, card } from '../Invoice/ui';
+import { ChevronRight } from 'lucide-react';
 import { api } from './api';
-import { STAGES, bdt, stageOf } from './constants';
+import { STAGES, bdt, stageOf, today } from './constants';
+import { Avatar, Note, Panel, StageChip, VisitRow, followUp } from './parts';
 
-const AXIS = { stroke: '#6b7280', fontSize: 12, tickLine: false, axisLine: false };
-
-export default function Overview({ admin, onOpen }) {
+export default function Overview({ onOpen, onStage, onTab }) {
       const { data, isPending, error } = useQuery({ queryKey: ['sales-summary'], queryFn: () => api('/summary') });
-      if (error) return <Empty>{error.message}</Empty>;
-      if (isPending) return <Empty>Loading…</Empty>;
-      const chart = data.stages.filter((s) => s.id !== 'lost').map((s) => ({ ...s, label: stageOf(s.stage).label, color: stageOf(s.stage).color }));
+      const recent = useQuery({ queryKey: ['sales-visits', 7], queryFn: () => api(`/visits?from=${new Date(Date.parse(today()) - 6 * 86400000).toISOString().slice(0, 10)}`) });
+      if (error) return <Note>{error.message}</Note>;
+      if (isPending) return <Note>Loading…</Note>;
+      const stages = data.stages.filter((s) => s.stage !== 'lost');
+      const most = Math.max(1, ...stages.map((s) => s.count));
+      const lost = data.stages.find((s) => s.stage === 'lost')?.count || 0;
+      const figures = [
+            ['Open pipeline', bdt(data.openValue), `${data.openCount} open deals`],
+            ['Won this month', bdt(data.wonMonth.value), `${data.wonMonth.count} ${data.wonMonth.count === 1 ? 'deal' : 'deals'}`],
+            ['Win rate', data.winRate === null ? '–' : `${data.winRate}%`, 'Of closed deals'],
+            ['Visits today', data.visitsToday, `${data.visitsMonth} this month`],
+      ];
       return (
-            <div className="space-y-6">
-                  <div className="grid grid-cols-2 gap-4 xl:grid-cols-5">
-                        <Stat icon={TrendingUp} label="Open pipeline" value={bdt(data.openValue)} tone="text-sky-400" hint={`${data.openCount} open deals`} />
-                        <Stat icon={BadgeCheck} label="Won this month" value={bdt(data.wonMonth.value)} tone="text-emerald-400" hint={`${data.wonMonth.count} deals`} />
-                        <Stat icon={Percent} label="Win rate" value={data.winRate === null ? '–' : `${data.winRate}%`} tone="text-violet-400" hint="Won out of closed deals" />
-                        <Stat icon={MapPinned} label="Visits today" value={data.visitsToday} tone="text-amber-400" hint={`${data.visitsMonth} this month`} />
-                        <Stat icon={CalendarClock} label="Follow-ups due" value={data.dueCount} tone={data.dueCount ? 'text-red-400' : 'text-white'} hint="Today and overdue" />
-                  </div>
+            <div className="sl-stack">
+                  <dl className="sl-figures">
+                        {figures.map(([label, value, hint]) => <div key={label}><dt>{label}</dt><dd>{value}</dd><dd>{hint}</dd></div>)}
+                  </dl>
 
-                  <div className="grid gap-6 xl:grid-cols-2">
-                        <section className={`${card} p-5`}>
-                              <h3 className="mb-4 font-semibold">Pipeline by stage</h3>
-                              <div className="h-64">
-                                    <ResponsiveContainer>
-                                          <BarChart data={chart} margin={{ left: -16, right: 8, top: 8 }}>
-                                                <CartesianGrid stroke="rgba(255,255,255,.06)" vertical={false} />
-                                                <XAxis dataKey="label" {...AXIS} />
-                                                <YAxis allowDecimals={false} {...AXIS} />
-                                                <Tooltip contentStyle={{ background: '#111827', border: '1px solid rgba(255,255,255,.1)', borderRadius: 12, color: '#fff' }} cursor={{ fill: 'rgba(255,255,255,.04)' }} formatter={(v, _n, p) => [`${v} leads · ${bdt(p.payload.value)}`, '']} />
-                                                <Bar dataKey="count" radius={[6, 6, 0, 0]}>{chart.map((c) => <Cell key={c.stage} fill={c.color} />)}</Bar>
-                                          </BarChart>
-                                    </ResponsiveContainer>
-                              </div>
-                        </section>
-
-                        <section className={`${card} p-5`}>
-                              <h3 className="mb-3 font-semibold">Follow-ups due</h3>
-                              {data.followUps.length === 0 ? <p className="text-sm text-gray-500">Nothing due. Nice work.</p> : (
-                                    <ul className="max-h-64 space-y-1 overflow-y-auto">
-                                          {data.followUps.map((f) => (
-                                                <li key={f._id}>
-                                                      <button onClick={() => onOpen(f._id)} className="flex w-full items-center justify-between gap-3 rounded-lg px-3 py-2 text-left text-sm hover:bg-white/5">
-                                                            <span className="truncate font-medium">{f.company}</span>
-                                                            <span className={`shrink-0 text-xs ${f.overdue ? 'font-semibold text-red-400' : 'text-amber-300'}`}>{f.overdue ? 'Overdue ' : 'Today '}· {f.nextFollowUp}</span>
-                                                      </button>
-                                                </li>
-                                          ))}
+                  <div className="sl-two">
+                        <Panel title="Follow up now" aside={<span className="sl-count">{data.dueCount}</span>}>
+                              {data.followUps.length === 0 ? <Note>Nothing due today. You are up to date.</Note> : (
+                                    <ul className="sl-list sl-scroll">
+                                          {data.followUps.map((f) => {
+                                                const due = followUp(f.nextFollowUp);
+                                                return (
+                                                      <li key={f._id}>
+                                                            <button type="button" className="sl-item" onClick={() => onOpen(f._id)}>
+                                                                  <Avatar name={f.company} />
+                                                                  <span className="sl-grow"><b>{f.company}</b><span className={`sl-due ${due.tone}`}>{due.text}</span></span>
+                                                                  <StageChip stage={f.stage} />
+                                                                  <ChevronRight size={18} aria-hidden="true" />
+                                                            </button>
+                                                      </li>
+                                                );
+                                          })}
                                     </ul>
                               )}
-                        </section>
+                        </Panel>
+
+                        <Panel title="Pipeline" aside={<button type="button" className="sl-text" onClick={() => onStage('open')}>All leads</button>}>
+                              <ul className="sl-funnel">
+                                    {stages.map((s) => (
+                                          <li key={s.stage}>
+                                                <button type="button" onClick={() => onStage(s.stage)} style={{ '--c': stageOf(s.stage).color, '--w': `${(s.count / most) * 100}%` }}>
+                                                      <span>{STAGES.find((x) => x.id === s.stage)?.label}</span>
+                                                      <i aria-hidden="true" />
+                                                      <b>{s.count}</b>
+                                                      <span className="sl-money">{bdt(s.value)}</span>
+                                                </button>
+                                          </li>
+                                    ))}
+                              </ul>
+                              {lost > 0 && <button type="button" className="sl-text" onClick={() => onStage('lost')}>{lost} lost</button>}
+                        </Panel>
                   </div>
 
-                  {admin && data.team && (
-                        <section className="space-y-3">
-                              <h3 className="font-semibold">Team this month</h3>
-                              {data.team.length === 0 ? <Empty>No sales activity yet.</Empty> : (
-                                    <Table head={['Salesperson', 'Leads', 'Open', 'Won', 'Won value', 'Visits']}>
-                                          {data.team.map((t) => (
-                                                <Row key={t.userId}>
-                                                      <Td className="font-medium">{t.name}</Td>
-                                                      <Td>{t.leads}</Td><Td>{t.open}</Td>
-                                                      <Td className="text-emerald-400">{t.wonCount}</Td>
-                                                      <Td className="tabular-nums">{bdt(t.wonValue)}</Td>
-                                                      <Td>{t.visits}</Td>
-                                                </Row>
-                                          ))}
-                                    </Table>
-                              )}
-                        </section>
-                  )}
+                  <div className="sl-two">
+                        <Panel title="Latest visits" aside={<button type="button" className="sl-text" onClick={() => onTab('visits')}>All visits</button>}>
+                              {recent.data?.length ? <ul className="sl-list">{recent.data.slice(0, 5).map((v) => <VisitRow key={v._id} visit={v} onOpen={onOpen} showDay />)}</ul> : <Note>No visits in the last 7 days.</Note>}
+                        </Panel>
+
+                        {data.team && (
+                              <Panel title="Team this month">
+                                    {data.team.length === 0 ? <Note>No sales activity yet.</Note> : (
+                                          <ul className="sl-list">
+                                                {data.team.map((t) => (
+                                                      <li key={t.userId} className="sl-item">
+                                                            <Avatar name={t.name} image={t.image} />
+                                                            <span className="sl-grow"><b>{t.name}</b><span>{t.visits} visits · {t.open} open of {t.leads} leads</span></span>
+                                                            <span className="sl-end"><b>{bdt(t.wonValue)}</b><span>{t.wonCount} won</span></span>
+                                                      </li>
+                                                ))}
+                                          </ul>
+                                    )}
+                              </Panel>
+                        )}
+                  </div>
             </div>
       );
 }

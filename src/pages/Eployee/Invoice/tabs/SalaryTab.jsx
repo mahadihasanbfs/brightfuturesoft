@@ -1,10 +1,10 @@
-import { useEffect, useRef, useState } from 'react';
+import { useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import Swal from 'sweetalert2';
-import { Plus, Settings2, Wand2 } from 'lucide-react';
+import { CheckCircle2, Clock, Plus, Settings2, Wallet, Wand2 } from 'lucide-react';
 import { api } from '../api';
 import { money, thisMonth, monthLabel } from '../format';
-import { Empty, Field, Modal, Row, Stat, StatusBadge, Table, Td, input, btnPrimary, btnGhost, toastError } from '../ui';
+import { Avatar, Empty, Field, List, ListRow, Modal, StatusBadge, Stepper, Summary, TabHeader, input, btnPrimary, btnGhost, toastError } from '../ui';
 import PayslipFormModal, { DEFAULT_PF, LineEditor, PfEditor } from '../modal/PayslipFormModal';
 import PayslipDetailModal from '../modal/PayslipDetailModal';
 
@@ -97,96 +97,100 @@ export default function SalaryTab() {
       const totals = slips.reduce((t, s) => ({ net: t.net + s.net, paid: t.paid + s.paid, balance: t.balance + s.balance }), { net: 0, paid: 0, balance: 0 });
 
       // Server creates each missing payslip from the employee's pay profile and reports who has none.
-      const generate = async ({ quiet = false } = {}) => {
+      const generate = async ({ recalculate = false } = {}) => {
             try {
-                  const r = await api('/payslips/generate', { method: 'POST', body: { month } });
+                  const r = await api('/payslips/generate', { method: 'POST', body: { month, recalculate } });
                   setMissing(r.missingProfile);
-                  if (r.created) refresh();
-                  if (quiet) return;
+                  if (r.created || r.updated) refresh();
                   const lines = [];
+                  if (r.updated) lines.push(`${r.updated} unpaid payslip(s) recalculated from attendance (absent, unpaid leave, late). Paid payslips and your manual lines were left alone.`);
                   if (r.created) lines.push(`${r.created} payslip(s) created. Open each to add TA/DA, extra work and deductions.`);
                   else if (r.skipped) lines.push('Every employee already has a payslip for this month.');
                   if (r.missingProfile.length) lines.push(`No pay profile (basic salary) for: ${r.missingProfile.map((u) => u.name).join(', ')}. Set it under "Pay profiles".`);
-                  Swal.fire({ icon: r.missingProfile.length ? 'warning' : r.created ? 'success' : 'info', title: r.created ? 'Payslips generated' : 'Nothing new to generate', text: lines.join(' ') || 'No employees found.' });
+                  Swal.fire({ icon: r.missingProfile.length ? 'warning' : r.created || r.updated ? 'success' : 'info', title: r.created || r.updated ? 'Payslips generated' : 'Nothing new to generate', text: lines.join(' ') || 'No employees found.' });
             } catch (err) {
-                  if (!quiet) toastError(err);
+                  toastError(err);
             }
       };
 
-      // Auto-generate once per opened month (current or past), so payslips are there without a click.
-      const autoRan = useRef(new Set());
-      useEffect(() => {
-            if (month > thisMonth() || autoRan.current.has(month)) return;
-            autoRan.current.add(month);
-            generate({ quiet: true });
-            // eslint-disable-next-line react-hooks/exhaustive-deps
-      }, [month]);
-
       if (error) return <Empty>{error.message}</Empty>;
+
+      const shift = (by) => {
+            const [y, m] = month.split('-').map(Number);
+            const d = new Date(Date.UTC(y, m - 1 + by, 1));
+            setMonth(d.toISOString().slice(0, 7));
+      };
 
       return (
             <div className="space-y-5">
-                  <div className="flex flex-wrap items-center gap-3">
-                        <input type="month" className={`${input} max-w-[11rem]`} value={month} onChange={(e) => setMonth(e.target.value)} />
-                        <div className="ml-auto flex flex-wrap gap-2">
-                              <button onClick={() => setShowProfiles(true)} className={btnGhost}><Settings2 size={16} /> Pay profiles</button>
-                              <button onClick={() => generate()} className={btnGhost}><Wand2 size={16} /> Generate for {monthLabel(month)}</button>
-                              <button onClick={() => setForm({})} className={btnPrimary}><Plus size={16} /> New payslip</button>
-                        </div>
+                  <TabHeader title="Salary" subtitle={`${slips.length} payslip${slips.length === 1 ? '' : 's'} for ${monthLabel(month)}`}>
+                        <Stepper label="month" onPrev={() => shift(-1)} onNext={() => shift(1)}>
+                              <input type="month" aria-label="Month" className="w-40 bg-transparent py-2 text-center text-sm font-semibold text-white focus:outline-none [.dash-root:not(.dash-light)_&]:[color-scheme:dark]" value={month} onChange={(e) => e.target.value && setMonth(e.target.value)} />
+                        </Stepper>
+                  </TabHeader>
+
+                  <div className="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap">
+                        <button type="button" onClick={() => setForm({})} className={`${btnPrimary} max-sm:col-span-2`}><Plus size={16} /> New payslip</button>
+                        <button type="button" onClick={() => generate({ recalculate: true })} className={btnGhost}><Wand2 size={16} /> Generate</button>
+                        <button type="button" onClick={() => setShowProfiles(true)} className={btnGhost}><Settings2 size={16} /> Pay profiles</button>
                   </div>
 
                   {missing.length > 0 && (
-                        <div className="rounded-lg border border-amber-500/40 bg-amber-500/10 px-4 py-3 text-sm text-amber-300">
+                        <div className="rounded-2xl border border-amber-500/40 bg-amber-500/10 px-4 py-3 text-sm text-amber-300">
                               No payslip yet for {missing.map((u) => u.name).join(', ')} — they have no pay profile.{' '}
-                              <button onClick={() => setShowProfiles(true)} className="underline">Set pay profiles</button>
+                              <button type="button" onClick={() => setShowProfiles(true)} className="underline">Set pay profiles</button>
                         </div>
                   )}
 
-                  <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
-                        <Stat label="Net payable" value={money(totals.net)} />
-                        <Stat label="Paid" value={money(totals.paid)} tone="text-emerald-400" />
-                        <Stat label="Still to pay" value={money(totals.balance)} tone={totals.balance > 0 ? 'text-amber-400' : ''} />
-                  </div>
+                  <Summary items={[
+                        { icon: Wallet, label: 'Net payable', value: money(totals.net) },
+                        { icon: CheckCircle2, label: 'Paid', value: money(totals.paid), tone: 'text-emerald-400', chip: 'bg-emerald-500/15 text-emerald-400' },
+                        { icon: Clock, label: 'Still to pay', value: money(totals.balance), tone: totals.balance > 0 ? 'text-amber-400' : 'text-white', chip: 'bg-amber-500/15 text-amber-400' },
+                  ]} />
 
                   {isLoading ? <Empty>Loading…</Empty> : slips.length === 0 ? (
                         <Empty>No payslips for {monthLabel(month)}. Set pay profiles, then generate.</Empty>
                   ) : (
-                        <Table head={['Employee', 'Gross', 'Deductions', 'Net', 'Paid', 'Balance', 'Status']}>
+                        <List>
                               {slips.map((s) => (
-                                    <Row key={s._id} onClick={() => setSelected(s)}>
-                                          <Td className="font-medium">{s.employee?.name}<div className="text-xs text-gray-500">{s.employee?.designation}</div></Td>
-                                          <Td>{money(s.gross)}</Td>
-                                          <Td className="text-red-300">{money(s.totalDeductions)}</Td>
-                                          <Td className="font-semibold">{money(s.net)}</Td>
-                                          <Td className="text-emerald-400">{money(s.paid)}</Td>
-                                          <Td>{money(s.balance)}</Td>
-                                          <Td><StatusBadge status={s.status} /></Td>
-                                    </Row>
+                                    <ListRow
+                                          key={s._id}
+                                          onClick={() => setSelected(s)}
+                                          lead={<Avatar name={s.employee?.name} />}
+                                          title={s.employee?.name}
+                                          sub={<><span className="block truncate">{s.employee?.designation}</span><span className="mt-1 inline-block"><StatusBadge status={s.status} /></span></>}
+                                          value={money(s.net)}
+                                          note={<>
+                                                <span className="block">Gross {money(s.gross)}</span>
+                                                {s.totalDeductions > 0 && <span className="block text-red-400">− {money(s.totalDeductions)}</span>}
+                                                {s.paid > 0 && s.balance > 0 && <span className="block">Due {money(s.balance)}</span>}
+                                          </>}
+                                    />
                               ))}
-                        </Table>
+                        </List>
                   )}
 
                   <section>
-                        <h2 className="mb-3 text-sm font-semibold text-gray-300">Provident fund balances (all months)</h2>
+                        <h3 className="mb-2.5 flex items-end justify-between gap-3 text-base font-semibold text-white">
+                              Provident fund
+                              {fund?.rows.length > 0 && <span className="whitespace-nowrap tabular-nums text-emerald-400">{money(fund.totals.balance)}</span>}
+                        </h3>
                         {!fund || fund.rows.length === 0 ? <Empty>No provident fund contributions yet.</Empty> : (
-                              <Table head={['Employee', 'Employee share', 'Company share', 'Fund balance', 'Months']}>
-                                    {fund.rows.map((r) => (
-                                          <Row key={r.employeeId}>
-                                                <Td className="font-medium">{r.employee?.name}<div className="text-xs text-gray-500">{r.employee?.designation}</div></Td>
-                                                <Td>{money(r.employeeTotal)}</Td>
-                                                <Td>{money(r.companyTotal)}</Td>
-                                                <Td className="font-semibold text-emerald-400">{money(r.balance)}</Td>
-                                                <Td className="text-gray-400">{r.entries.length}</Td>
-                                          </Row>
-                                    ))}
-                                    <Row>
-                                          <Td className="font-semibold">Total</Td>
-                                          <Td className="font-semibold">{money(fund.totals.employee)}</Td>
-                                          <Td className="font-semibold">{money(fund.totals.company)}</Td>
-                                          <Td className="font-semibold text-emerald-400">{money(fund.totals.balance)}</Td>
-                                          <Td />
-                                    </Row>
-                              </Table>
+                              <>
+                                    <List>
+                                          {fund.rows.map((r) => (
+                                                <ListRow
+                                                      key={r.employeeId}
+                                                      lead={<Avatar name={r.employee?.name} />}
+                                                      title={r.employee?.name}
+                                                      sub={<>Own {money(r.employeeTotal)} · Company {money(r.companyTotal)}</>}
+                                                      value={money(r.balance)}
+                                                      note={`${r.entries.length} month${r.entries.length === 1 ? '' : 's'}`}
+                                                />
+                                          ))}
+                                    </List>
+                                    <p className="mt-2 px-1 text-xs text-gray-500">All months. Own {money(fund.totals.employee)} · Company {money(fund.totals.company)}</p>
+                              </>
                         )}
                   </section>
 
@@ -215,7 +219,6 @@ export default function SalaryTab() {
                               onClose={() => setShowProfiles(false)}
                               onSaved={() => {
                                     qc.invalidateQueries({ queryKey: ['acc-profiles'] });
-                                    generate({ quiet: true });
                               }}
                         />
                   )}

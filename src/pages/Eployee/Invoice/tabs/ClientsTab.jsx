@@ -1,9 +1,9 @@
 import { useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { Plus, Pencil, Trash2 } from 'lucide-react';
+import { AlertTriangle, ArrowDownLeft, Mail, Pencil, Phone, Plus, Receipt, Search, Trash2 } from 'lucide-react';
 import { api } from '../api';
 import { money } from '../format';
-import { Empty, Field, Modal, Row, Table, Td, input, btnPrimary, btnGhost, confirm, toastError } from '../ui';
+import { Avatar, Empty, Field, IconButton, List, ListRow, Modal, Summary, TabHeader, input, btnPrimary, btnGhost, confirm, toastError } from '../ui';
 
 const blank = { name: '', company: '', email: '', phone: '', address: '', notes: '' };
 
@@ -47,6 +47,7 @@ function ClientForm({ client, onClose, onSaved }) {
 export default function ClientsTab() {
       const qc = useQueryClient();
       const [form, setForm] = useState(null);
+      const [search, setSearch] = useState('');
       const { data: clients = [], isLoading, error } = useQuery({ queryKey: ['acc-clients'], queryFn: () => api('/clients') });
       const { data: invoices = [] } = useQuery({ queryKey: ['acc-invoices'], queryFn: () => api('/invoices') });
 
@@ -73,30 +74,49 @@ export default function ClientsTab() {
 
       if (error) return <Empty>{error.message}</Empty>;
 
+      const list = clients.map((c) => ({ ...c, ...stats(c._id) }));
+      const q = search.trim().toLowerCase();
+      const rows = list.filter((c) => !q || [c.name, c.company, c.email, c.phone].some((v) => v?.toLowerCase().includes(q))).sort((a, b) => b.due - a.due);
+      const total = (k) => list.reduce((t, c) => t + c[k], 0);
+      const link = 'inline-flex min-w-0 items-center gap-1.5 hover:text-blue-400';
+
       return (
             <div className="space-y-5">
-                  <div className="flex justify-end">
-                        <button onClick={() => setForm({})} className={btnPrimary}><Plus size={16} /> New client</button>
-                  </div>
-                  {isLoading ? <Empty>Loading…</Empty> : clients.length === 0 ? <Empty>No clients yet.</Empty> : (
-                        <Table head={['Client', 'Contact', 'Billed', 'Due', 'Overdue', '']}>
-                              {clients.map((c) => {
-                                    const s = stats(c._id);
-                                    return (
-                                          <Row key={c._id}>
-                                                <Td className="font-medium">{c.name}<div className="text-xs text-gray-500">{c.company}</div></Td>
-                                                <Td className="text-gray-400">{c.email}<div className="text-xs">{c.phone}</div></Td>
-                                                <Td>{money(s.billed)}</Td>
-                                                <Td>{money(s.due)}</Td>
-                                                <Td className={s.overdue > 0 ? 'text-red-400' : 'text-gray-500'}>{money(s.overdue)}</Td>
-                                                <Td className="text-right">
-                                                      <button onClick={() => setForm(c)} className="mr-3 text-gray-400 hover:text-white" aria-label="Edit"><Pencil size={16} /></button>
-                                                      <button onClick={() => remove(c)} className="text-gray-400 hover:text-red-400" aria-label="Delete"><Trash2 size={16} /></button>
-                                                </Td>
-                                          </Row>
-                                    );
-                              })}
-                        </Table>
+                  <TabHeader title="Clients" subtitle={`${clients.length} client${clients.length === 1 ? '' : 's'}`}>
+                        <button type="button" onClick={() => setForm({})} className={btnPrimary}><Plus size={16} /> New client</button>
+                  </TabHeader>
+                  <Summary items={[
+                        { icon: Receipt, label: 'Billed', value: money(total('billed')) },
+                        { icon: ArrowDownLeft, label: 'Due', value: money(total('due')), chip: 'bg-amber-500/15 text-amber-400' },
+                        { icon: AlertTriangle, label: 'Overdue', value: money(total('overdue')), chip: 'bg-red-500/15 text-red-400', tone: total('overdue') > 0 ? 'text-red-400' : 'text-white' },
+                  ]} />
+                  <label className="relative block sm:max-w-sm">
+                        <Search size={16} className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-gray-500" />
+                        <input type="search" aria-label="Search clients" className={`${input} !pl-10`} placeholder="Search name, company, phone…" value={search} onChange={(e) => setSearch(e.target.value)} />
+                  </label>
+                  {isLoading ? <Empty>Loading…</Empty> : rows.length === 0 ? <Empty>{clients.length ? 'No clients match.' : 'No clients yet.'}</Empty> : (
+                        <List>
+                              {rows.map((c) => (
+                                    <ListRow
+                                          key={c._id}
+                                          lead={<Avatar name={c.name} />}
+                                          title={c.name}
+                                          sub={c.company}
+                                          value={money(c.due)}
+                                          note={c.overdue > 0 ? <span className="text-red-400">{money(c.overdue)} overdue</span> : `of ${money(c.billed)}`}
+                                          footer={(
+                                                <div className="-mt-1 flex items-center gap-4 pb-2 pl-[4.25rem] pr-2 text-xs text-gray-400 sm:pl-[4.75rem] sm:pr-3">
+                                                      {c.phone && <a href={`tel:${c.phone}`} className={`${link} shrink-0`}><Phone size={13} />{c.phone}</a>}
+                                                      {c.email && <a href={`mailto:${c.email}`} className={link}><Mail size={13} className="shrink-0" /><span className="truncate">{c.email}</span></a>}
+                                                      <span className="ml-auto flex shrink-0">
+                                                            <IconButton label="Edit" onClick={() => setForm(c)}><Pencil size={15} /></IconButton>
+                                                            <IconButton label="Delete" danger onClick={() => remove(c)}><Trash2 size={15} /></IconButton>
+                                                      </span>
+                                                </div>
+                                          )}
+                                    />
+                              ))}
+                        </List>
                   )}
                   {form && (
                         <ClientForm

@@ -30,6 +30,7 @@ export default function MeetingDetails() {
                               headers: {
                                     "content-type": "application/json",
                                     author: "bright_future_soft",
+                              Authorization: `Bearer ${localStorage.getItem("token")}`,
                               },
                               method: "GET",
                         }
@@ -59,6 +60,7 @@ export default function MeetingDetails() {
                               headers: {
                                     "content-type": "application/json",
                                     author: "bright_future_soft",
+                              Authorization: `Bearer ${localStorage.getItem("token")}`,
                               },
                               body: JSON.stringify(formData),
                         }
@@ -70,6 +72,7 @@ export default function MeetingDetails() {
                         headers: {
                               "content-type": "application/json",
                               author: "bright_future_soft",
+                              Authorization: `Bearer ${localStorage.getItem("token")}`,
                         },
                         body: JSON.stringify(formData),
                   });
@@ -90,6 +93,7 @@ export default function MeetingDetails() {
                               headers: {
                                     "content-type": "application/json",
                                     author: "bright_future_soft",
+                              Authorization: `Bearer ${localStorage.getItem("token")}`,
                               },
                         }
                   );
@@ -110,6 +114,7 @@ export default function MeetingDetails() {
                         headers: {
                               "content-type": "application/json",
                               author: "bright_future_soft",
+                              Authorization: `Bearer ${localStorage.getItem("token")}`,
                         },
                         body: JSON.stringify({ status }),
                   }

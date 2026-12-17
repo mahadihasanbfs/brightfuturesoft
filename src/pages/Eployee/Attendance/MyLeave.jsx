@@ -1,3 +1,4 @@
+import { DateField, TextField } from '../Sales/fields';
 import { useMemo, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { CalendarCheck, CalendarX, Check, CircleDot, Hourglass, Info, Send, X } from 'lucide-react';
@@ -5,7 +6,7 @@ import Swal from 'sweetalert2';
 import { api } from './api';
 import Badge from './Badge';
 import { LEAVE_TYPES, localDate } from './format';
-import { Empty, Field, btnDanger, btnPrimary, card, confirm, input, toastError } from '../Invoice/ui';
+import { Empty, Field, Modal, btnDanger, btnPrimary, card, confirm, toastError } from '../Invoice/ui';
 
 const dayList = (from, to) => {
       const out = [];
@@ -46,6 +47,7 @@ export default function MyLeave() {
       const empty = { from: localDate(), to: localDate(), type: 'casual', reason: '' };
       const [form, setForm] = useState(empty);
       const [filter, setFilter] = useState('all');
+      const [asking, setAsking] = useState(false);
       const set = (k) => (e) => setForm((f) => ({ ...f, [k]: e.target.value }));
       const { data: leaves = [], isPending, error } = useQuery({ queryKey: ['att-my-leaves'], queryFn: () => api('/my-leaves') });
 
@@ -56,7 +58,7 @@ export default function MyLeave() {
       const submit = useMutation({
             mutationFn: () => api('/leaves', { method: 'POST', body: form }),
             onSuccess: () => {
-                  setForm(empty); done();
+                  setForm(empty); setAsking(false); done();
                   Swal.fire({ icon: 'success', title: 'Sent for approval', text: 'It counts as leave only after it is approved.', confirmButtonColor: '#0A65B4' });
             },
             onError: toastError,
@@ -78,33 +80,8 @@ export default function MyLeave() {
       return (
             <div className="grid gap-6 xl:grid-cols-3">
                   <div className="space-y-6 xl:col-span-1">
-                        <form onSubmit={(e) => { e.preventDefault(); submit.mutate(); }} className={`${card} space-y-4 p-5`}>
-                              <h3 className="font-semibold">Request leave</h3>
-                              <div className="grid grid-cols-2 gap-3">
-                                    <Field label="From"><input type="date" required className={input} value={form.from} onChange={set('from')} /></Field>
-                                    <Field label="To"><input type="date" required min={form.from} className={input} value={form.to} onChange={set('to')} /></Field>
-                              </div>
-                              <Field label="Type">
-                                    <div className="flex flex-wrap gap-1.5">
-                                          {LEAVE_TYPES.map((t) => (
-                                                <button type="button" key={t} onClick={() => setForm((f) => ({ ...f, type: t }))} className={`rounded-full px-3 py-1.5 text-xs font-semibold capitalize transition ${form.type === t ? 'bg-blue-600 text-white' : 'bg-white/5 text-gray-400 hover:bg-white/10'}`}>{t}</button>
-                                          ))}
-                                    </div>
-                                    {picked && (
-                                          <p className={`mt-2 text-xs ${overLimit ? 'text-red-400' : 'text-gray-500'}`}>
-                                                {picked.left === 0 ? `Your ${picked.type} leave limit is used up for this year.` : `${picked.left} of ${picked.cap} days left this year.`}{picked.type === 'unpaid' && ' Unpaid days are deducted from salary.'}
-                                          </p>
-                                    )}
-                              </Field>
-                              <Field label="Reason"><textarea rows={3} className={input} maxLength={500} placeholder="Tell your approver why (optional)" value={form.reason} onChange={set('reason')} /></Field>
-                              <div className="flex items-center justify-between rounded-xl border border-white/10 px-4 py-3 text-sm">
-                                    <span className="text-gray-400">Working days</span>
-                                    <b className="text-lg tabular-nums">{requestDays}</b>
-                              </div>
-                              {requestDays === 0 && form.from <= form.to && <p className="text-xs text-amber-400">Those dates are all weekend (Fri/Sat) or a holiday, nothing to request.</p>}
-                              <p className="flex items-start gap-2 text-xs text-gray-400"><Info size={14} className="mt-0.5 shrink-0" />Leave is not valid until your manager or the CEO approves it. Until then those days count as absent.</p>
-                              <button className={`${btnPrimary} w-full`} disabled={submit.isPending || requestDays === 0 || overLimit}><Send size={15} /> {submit.isPending ? 'Sending…' : 'Send for approval'}</button>
-                        </form>
+                        <button type="button" className={`${btnPrimary} w-full !rounded-2xl !py-4 !text-base`} onClick={() => setAsking(true)}><Send size={17} /> Request leave</button>
+
 
                         <div className={`${card} space-y-4 p-5`}>
                               <h3 className="font-semibold">Leave balance · {bal?.year ?? year}</h3>
@@ -169,6 +146,36 @@ export default function MyLeave() {
                               </ul>
                         )}
                   </section>
+                  {asking && (
+                        <Modal title="Request leave" onClose={() => setAsking(false)}>
+                        <form onSubmit={(e) => { e.preventDefault(); submit.mutate(); }} className="space-y-4">
+                              <div className="grid gap-3 sm:grid-cols-2">
+                                    <DateField label="From" min="" clearable={false} value={form.from} onChange={(from) => setForm((f) => ({ ...f, from, to: f.to && f.to < from ? from : f.to }))} />
+                                    <DateField label="To" min={form.from} clearable={false} value={form.to} onChange={(to) => setForm((f) => ({ ...f, to }))} />
+                              </div>
+                              <Field label="Type">
+                                    <div className="flex flex-wrap gap-1.5">
+                                          {LEAVE_TYPES.map((t) => (
+                                                <button type="button" key={t} onClick={() => setForm((f) => ({ ...f, type: t }))} className={`rounded-full px-3 py-1.5 text-xs font-semibold capitalize transition ${form.type === t ? 'bg-blue-600 text-white' : 'bg-white/5 text-gray-400 hover:bg-white/10'}`}>{t}</button>
+                                          ))}
+                                    </div>
+                                    {picked && (
+                                          <p className={`mt-2 text-xs ${overLimit ? 'text-red-400' : 'text-gray-500'}`}>
+                                                {picked.left === 0 ? `Your ${picked.type} leave limit is used up for this year.` : `${picked.left} of ${picked.cap} days left this year.`}{picked.type === 'unpaid' && ' Unpaid days are deducted from salary.'}
+                                          </p>
+                                    )}
+                              </Field>
+                              <TextField label="Reason (optional)" multiline maxLength={500} value={form.reason} onChange={set('reason')} />
+                              <div className="flex items-center justify-between rounded-xl border border-white/10 px-4 py-3 text-sm">
+                                    <span className="text-gray-400">Working days</span>
+                                    <b className="text-lg tabular-nums">{requestDays}</b>
+                              </div>
+                              {requestDays === 0 && form.from <= form.to && <p className="text-xs text-amber-400">Those dates are all weekend (Fri/Sat) or a holiday, nothing to request.</p>}
+                              <p className="flex items-start gap-2 text-xs text-gray-400"><Info size={14} className="mt-0.5 shrink-0" />Leave is not valid until your manager or the CEO approves it. Until then those days count as absent.</p>
+                              <button className={`${btnPrimary} w-full`} disabled={submit.isPending || !form.from || !form.to || requestDays === 0 || overLimit}><Send size={15} /> {submit.isPending ? 'Sending…' : 'Send for approval'}</button>
+                        </form>
+                        </Modal>
+                  )}
             </div>
       );
 }

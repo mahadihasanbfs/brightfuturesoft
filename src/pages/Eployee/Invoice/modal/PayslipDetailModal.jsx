@@ -1,9 +1,8 @@
-import { useRef } from 'react';
-import { useReactToPrint } from 'react-to-print';
-import { Printer, Pencil, Trash2 } from 'lucide-react';
+import { Pencil, Trash2 } from 'lucide-react';
 import { api } from '../api';
-import { Modal, PaymentsPanel, StatusBadge, btnGhost, btnDanger, btnPrimary, confirm, toastError } from '../ui';
-import { A4_PAGE_STYLE, PayslipDocument } from '../print/Documents';
+import { PaymentsPanel, confirm, toastError } from '../ui';
+import { PayslipDocument } from '../print/Documents';
+import DocModal, { Figures } from '../print/DocModal';
 import { money, monthLabel } from '../format';
 
 const PAYMENT_TYPES = [
@@ -12,11 +11,8 @@ const PAYMENT_TYPES = [
       { value: 'partial', label: 'Partial' },
 ];
 
-// `admin` false = employee viewing their own payslip: print only.
+// `admin` false = employee viewing their own payslip: download and print only.
 export default function PayslipDetailModal({ slip, admin = true, onClose, onChanged, onEdit }) {
-      const printRef = useRef(null);
-      const print = useReactToPrint({ contentRef: printRef, documentTitle: `Payslip ${slip.month} ${slip.employee?.name}`, pageStyle: A4_PAGE_STYLE });
-
       const run = async (fn) => {
             try {
                   await fn();
@@ -42,34 +38,20 @@ export default function PayslipDetailModal({ slip, admin = true, onClose, onChan
             });
 
       return (
-            <Modal title={`${slip.employee?.name} · ${monthLabel(slip.month)}`} onClose={onClose} wide>
-                  <div className="space-y-6">
-                        <div className="flex flex-wrap items-center justify-between gap-3">
-                              <StatusBadge status={slip.status} />
-                              <div className="flex flex-wrap gap-2">
-                                    <button onClick={print} className={btnPrimary}><Printer size={16} /> Print / PDF</button>
-                                    {admin && <button onClick={() => onEdit(slip)} className={btnGhost}><Pencil size={16} /> Edit</button>}
-                                    {admin && slip.payments.length === 0 && <button onClick={remove} className={btnDanger}><Trash2 size={16} /> Delete</button>}
-                              </div>
-                        </div>
-
-                        <div className="grid grid-cols-3 gap-3 text-center">
-                              {[['Net pay', slip.net, ''], ['Paid', slip.paid, 'text-emerald-400'], ['Balance', slip.balance, slip.balance > 0 ? 'text-amber-400' : '']].map(([l, v, t]) => (
-                                    <div key={l} className="rounded-lg border border-gray-800 p-3">
-                                          <p className="text-xs text-gray-400">{l}</p>
-                                          <p className={`text-lg font-bold ${t}`}>{money(v)}</p>
-                                    </div>
-                              ))}
-                        </div>
-
-                        {admin && (
-                              <PaymentsPanel payments={slip.payments} balance={slip.balance} canPay onAdd={addPayment} onRemove={removePayment} types={PAYMENT_TYPES} />
-                        )}
-
-                        <div className="overflow-x-auto rounded-xl bg-gray-200 p-4">
-                              <PayslipDocument ref={printRef} slip={slip} />
-                        </div>
-                  </div>
-            </Modal>
+            <DocModal
+                  title={admin ? `${slip.employee?.name}, ${monthLabel(slip.month)}` : `Payslip, ${monthLabel(slip.month)}`}
+                  name={`Payslip ${slip.month} ${slip.employee?.name || ''}`}
+                  onClose={onClose}
+                  renderDoc={(ref) => <PayslipDocument ref={ref} slip={slip} />}
+                  summary={<Figures items={[['Net pay', money(slip.net)], ['Paid', money(slip.paid), 'good'], ['Balance', money(slip.balance), slip.balance > 0 ? 'warn' : undefined]]} />}
+                  actions={admin && (
+                        <>
+                              <button type="button" onClick={() => onEdit(slip)}><Pencil size={16} /> Edit</button>
+                              {slip.payments.length === 0 && <button type="button" className="danger" onClick={remove}><Trash2 size={16} /> Delete</button>}
+                        </>
+                  )}
+            >
+                  {admin && <PaymentsPanel payments={slip.payments} balance={slip.balance} canPay onAdd={addPayment} onRemove={removePayment} types={PAYMENT_TYPES} />}
+            </DocModal>
       );
 }

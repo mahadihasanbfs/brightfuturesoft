@@ -1,0 +1,16 @@
+.vm { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; width: 320px; max-width: 100%; padding: 4px 0; }
+.vm-icon { display: grid; place-items: center; flex: none; width: 40px; height: 40px; border-radius: 50%; background: #16a34a; color: #fff; }
+.vm-play { display: grid; place-items: center; flex: none; width: 34px; height: 34px; color: var(--wa-muted); cursor: pointer; }
+.vm-play:hover { color: var(--wa-ink); }
+.vm-main { flex: 1; min-width: 0; }
+.vm-wave { position: relative; display: flex; align-items: center; gap: 1px; height: 30px; }
+.vm-wave i { flex: 1; min-width: 1px; border-radius: 2px; background: var(--wa-muted); opacity: .45; }
+.vm-wave i.vm-done { background: #2aa8e8; opacity: 1; }
+.vm-wave input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
+.vm-wave:focus-within { outline: 2px solid var(--wa-link); outline-offset: 2px; border-radius: 4px; }
+.vm-time { display: block; font-size: 11px; color: var(--wa-muted); font-variant-numeric: tabular-nums; }
+.vm-speed { flex: none; min-width: 34px; padding: 2px 6px; border: 1px solid var(--wa-line); border-radius: 999px; font-size: 12px; font-weight: 700; cursor: pointer; }
+.vm-spin { width: 18px; height: 18px; border: 2px solid rgb(128 128 128 / 35%); border-top-color: currentColor; border-radius: 50%; animation: vm-turn .8s linear infinite; }
+@keyframes vm-turn { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .vm-spin { animation: none; } }
+.vm-error { flex-basis: 100%; font-size: 12px; color: #ef4444; }

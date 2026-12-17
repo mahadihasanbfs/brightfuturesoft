@@ -1,0 +1,90 @@
+/* Issues table and popup; rows become cards on phones. */
+.il, .il-modal { --il-bg: var(--color-gray-900); --il-card: #162238; --il-soft: #1e2b45; --il-line: #2b3a55; --il-ink: #e3e3e3; --il-muted: #c4c7c5; --il-p: #a8c7fa; --il-tonal: #004a77; --il-on-tonal: #c2e7ff; --il-hero: #1b2a41; --il-good: #6dd58c; --il-warn: #fdd663; --il-bad: #f2b8b5; font-family: "Roboto Flex Variable", Roboto, system-ui, sans-serif; color: var(--il-ink); }
+.dash-light .il, .dash-light .il-modal { --il-bg: #f0f4f9; --il-card: #fff; --il-soft: #f0f4f9; --il-line: #e1e5ea; --il-ink: #1f1f1f; --il-muted: #5f6368; --il-p: #0b57d0; --il-tonal: #d3e3fd; --il-on-tonal: #041e49; --il-hero: #d3e3fd; --il-good: #146c2e; --il-warn: #8a5300; --il-bad: #b3261e; }
+.il { box-sizing: border-box; display: flex; width: 100%; min-height: 100%; flex-direction: column; gap: 14px; padding: 20px; background: var(--il-bg); }
+.il h1 { margin: 0; font-size: 26px; font-weight: 500; line-height: 32px; color: var(--il-ink); }
+.il-top { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; }
+.il-top p { font-size: 14px; color: var(--il-muted); }
+.il-card { container-type: inline-size; overflow: hidden; background: var(--il-card); border: 1px solid var(--il-line); border-radius: 20px; }
+.il-tools { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; padding: 14px 16px; border-bottom: 1px solid var(--il-line); }
+.il-tabs { display: flex; max-width: 100%; gap: 8px; overflow-x: auto; scrollbar-width: none; }
+.il-tabs button { display: inline-flex; flex: none; align-items: center; gap: 8px; height: 36px; padding: 0 14px; font-size: 14px; font-weight: 500; color: var(--il-muted); border: 1px solid var(--il-line); border-radius: 999px; cursor: pointer; }
+.il-tabs b { font-weight: 600; }
+.il-tabs button[aria-pressed="true"] { color: var(--il-on-tonal); background: var(--il-tonal); border-color: transparent; }
+.il-search { display: flex; align-items: center; gap: 10px; width: min(320px, 100%); height: 42px; padding: 0 16px; color: var(--il-muted); background: var(--il-soft); border-radius: 999px; }
+.il-search:focus-within { outline: 2px solid var(--il-p); }
+.dash-root .il .il-search input { flex: 1; min-width: 0; font-size: 15px; color: var(--il-ink); background: transparent !important; border: 0 !important; box-shadow: none !important; outline: 0; }
+.il-empty { display: flex; flex-direction: column; align-items: center; gap: 10px; padding: 56px 16px; color: var(--il-muted); }
+.il table { width: 100%; border-collapse: collapse; }
+.il th { padding: 14px 16px; font-size: 11px; font-weight: 600; letter-spacing: .1em; text-align: left; text-transform: uppercase; color: var(--il-muted); border-bottom: 1px solid var(--il-line); white-space: nowrap; }
+.il td { padding: 14px 16px; font-size: 14px; border-bottom: 1px solid var(--il-line); vertical-align: middle; }
+.il tbody tr:last-child td { border-bottom: 0; }
+.il td:not(.il-state) > span, .il-act > div { display: flex; align-items: center; gap: 8px; white-space: nowrap; }
+.il td svg { flex: none; }
+.il-no { font-weight: 600; white-space: nowrap; }
+.il-by svg, .il-date svg { color: var(--il-muted); }
+.il-subject { width: 100%; max-width: 0; }
+.il-subject button { display: block; max-width: 100%; overflow: hidden; font-weight: 500; text-align: left; text-overflow: ellipsis; white-space: nowrap; color: var(--il-ink); cursor: pointer; }
+.il-subject button:hover { color: var(--il-p); text-decoration: underline; }
+.il-pill { display: inline-flex; flex: none; align-items: center; gap: 5px; height: 26px; padding: 0 11px; font-size: 12px; font-weight: 600; border-radius: 999px; }
+.il-pill.good { color: var(--il-good); background: rgb(20 108 46 / 14%); }
+.il-pill.warn { color: var(--il-warn); background: rgb(251 188 4 / 18%); }
+.il-pill.bad { color: var(--il-bad); background: rgb(179 38 30 / 12%); }
+.il-btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 42px; padding: 0 22px; font-size: 14px; font-weight: 500; border: 1px solid transparent; border-radius: 999px; cursor: pointer; }
+.il-btn.filled { color: #fff !important; background: #0b57d0; }
+.il-btn.outline { color: var(--il-p); border-color: var(--il-line); }
+.il-btn:disabled { opacity: .5; cursor: default; }
+.il-body { display: flex; flex-direction: column; gap: 16px; }
+.il-body > * { flex: none; }
+.il-meta { display: flex; align-items: center; gap: 12px; }
+.il-meta div { display: flex; flex-direction: column; }
+.il-meta strong { font-size: 15px; font-weight: 500; }
+.il-meta small { font-size: 12px; color: var(--il-muted); }
+.il-avatar { display: grid; flex: none; place-items: center; width: 42px; height: 42px; font-weight: 600; color: #fff; background: #0b57d0; border-radius: 50%; }
+.il-facts { display: flex; flex-wrap: wrap; gap: 10px; margin: 0; }
+.il-facts > div { min-width: 140px; padding: 10px 16px; background: var(--il-soft); border-radius: 14px; }
+.il-facts dt { font-size: 12px; color: var(--il-muted); }
+.il-facts dd { display: flex; align-items: center; gap: 6px; margin: 0; font-size: 15px; font-weight: 600; }
+.il-facts dd.bad { color: var(--il-bad); }
+.il-html { font-size: 16px; line-height: 1.75; overflow-wrap: anywhere; }
+.il-html :is(p, ul, ol) { margin: 0 0 10px; }
+.il-html ul { padding-left: 20px; list-style: disc; }
+.il-html ol { padding-left: 20px; list-style: decimal; }
+.il-html a { color: var(--il-p); text-decoration: underline; }
+.il-shots { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 10px; }
+.il-shots img { width: 100%; border: 1px solid var(--il-line); border-radius: 16px; }
+.il-act .il-btn { min-height: 36px; gap: 6px; padding: 0 14px; font-size: 13px; }
+.il-btn.accept { color: var(--il-good); background: rgb(20 108 46 / 12%); }
+.il-btn.danger { color: var(--il-bad); border-color: var(--il-line); }
+.il :is(a, button):focus-visible, .il-modal button:focus-visible { outline: 3px solid var(--il-p); outline-offset: -3px; }
+/* The six columns need room: below that each row is a card. */
+@container (max-width: 1060px) {
+  .il table, .il tbody { display: block; }
+  .il thead { display: none; }
+  .il tr { display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "no state" "subject subject" "by date" "act act"; gap: 8px 12px; padding: 16px; border-bottom: 1px solid var(--il-line); }
+  .il tbody tr:last-child { border-bottom: 0; }
+  .il td { padding: 0; border: 0; }
+  .il-no { grid-area: no; align-self: center; color: var(--il-muted); }
+  .il-state { grid-area: state; justify-self: end; }
+  .il-state > span { display: inline-flex; }
+  .il-subject { grid-area: subject; max-width: none; font-size: 16px !important; }
+  .il-by { grid-area: by; }
+  .il-date { grid-area: date; }
+  .il-by, .il-date { min-width: 0; font-size: 12px !important; color: var(--il-muted); }
+  .il-act { grid-area: act; padding-top: 6px !important; }
+  .il-act > div { flex-wrap: wrap; }
+  .il-act .il-btn { flex: 1; min-height: 40px; }
+}
+@media (max-width: 639px) {
+  .il { gap: 12px; padding: 14px 12px 24px; }
+  .il h1 { font-size: 22px; line-height: 28px; }
+  .il-new { width: 100%; }
+  .il-search { width: 100%; }
+}
+
+/* Parts inside the shared popup. */
+.il-modal .il-title { display: flex; align-items: center; gap: 10px; }
+.il-modal .il-body h3 { margin: 0; font-size: 22px; font-weight: 500; line-height: 30px; overflow-wrap: anywhere; }
+.il-modal .il-foot { display: flex; justify-content: flex-end; gap: 10px; margin-top: 24px; padding-top: 16px; border-top: 1px solid var(--il-line); }
+.il-modal .il-btn { border-radius: 999px; }
+@media (max-width: 639px) { .il-modal .il-foot .il-btn { flex: 1; min-height: 48px; } }

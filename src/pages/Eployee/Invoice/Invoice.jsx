@@ -40,27 +40,29 @@ export default function Invoice() {
 
       return (
             <main className="min-h-screen bg-gray-950 text-white">
-                  <header className="border-b border-gray-800 bg-gray-900 px-8 py-6">
+                  <header className="border-b border-gray-800 bg-gray-900 px-8 py-6 max-sm:hidden">
                         <h1 className="text-2xl font-bold">Account Management</h1>
                         <p className="text-sm text-gray-400">Client invoices, payments, salary and expenses</p>
                   </header>
 
-                  <nav className="border-b border-gray-800 bg-gray-900 px-8">
-                        <div className="flex gap-8 overflow-x-auto">
+                  <nav className="border-b border-gray-800 bg-gray-900 px-2 sm:px-8">
+                        <div className="grid grid-cols-6 sm:flex sm:gap-8">
                               {TABS.map(({ id, label, icon: Icon }) => (
                                     <button
                                           key={id}
+                                          type="button"
+                                          aria-current={activeTab === id ? 'page' : undefined}
                                           onClick={() => setActiveTab(id)}
-                                          className={`flex items-center gap-2 border-b-2 py-4 text-sm font-medium transition ${activeTab === id ? 'border-blue-500 text-blue-400' : 'border-transparent text-gray-400 hover:text-white'}`}
+                                          className={`flex min-w-0 flex-col items-center gap-1 border-b-2 py-2.5 text-[11px] font-medium transition sm:flex-row sm:gap-2 sm:py-4 sm:text-sm ${activeTab === id ? 'border-blue-500 text-blue-400' : 'border-transparent text-gray-400 hover:text-white'}`}
                                     >
-                                          <Icon size={16} />
+                                          <Icon size={18} className="sm:size-4" />
                                           {label}
                                     </button>
                               ))}
                         </div>
                   </nav>
 
-                  <div className="p-8">
+                  <div className="p-4 sm:p-8">
                         <Component />
                   </div>
             </main>

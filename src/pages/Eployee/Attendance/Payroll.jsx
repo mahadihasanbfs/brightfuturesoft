@@ -1,9 +1,10 @@
+import { MonthField } from '../Sales/fields';
 import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { Download } from 'lucide-react';
 import { api } from './api';
 import { localMonth } from './format';
-import { Empty, Row, Stat, Table, Td, btnGhost, input } from '../Invoice/ui';
+import { Empty, Row, Stat, Table, Td, btnGhost } from '../Invoice/ui';
 
 const money = (n) => Number(n || 0).toLocaleString('en-US', { maximumFractionDigits: 2 });
 const csvCell = (v) => `"${String(v ?? '').replace(/"/g, '""')}"`;
@@ -25,7 +26,7 @@ export default function Payroll() {
       return (
             <section className="space-y-4">
                   <div className="flex items-center justify-between">
-                        <input type="month" className={`${input} !w-auto`} value={month} onChange={(e) => e.target.value && setMonth(e.target.value)} />
+                        <MonthField className="w-full sm:w-60" value={month} onChange={setMonth} />
                         <button className={btnGhost} disabled={!rows.length} onClick={exportCsv}><Download size={16} /> Export CSV</button>
                   </div>
                   {data && (

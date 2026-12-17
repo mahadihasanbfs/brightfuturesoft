@@ -42,13 +42,13 @@ export function ConfirmView({ title, message, confirmText = "Confirm", cancelTex
             : { panel: "bg-white border-[#E1E9F2] text-[#142235]", body: "text-[#66758A]", cancel: "border-[#D3DEEA] bg-white text-[#142235] hover:bg-[#F1F8FF]", field: "border-[#D3DEEA] bg-white text-[#142235] placeholder-[#8794A4]" };
 
       return (
-            <div className="fixed inset-0 z-[9999] flex items-center justify-center p-4" role="presentation">
+            <div className="fixed inset-0 z-[9999] flex items-end justify-center sm:items-center sm:p-4" role="presentation">
                   <style>{`@keyframes cf-pop{from{opacity:0;transform:translateY(8px) scale(.97)}to{opacity:1;transform:none}}@keyframes cf-fade{from{opacity:0}to{opacity:1}}@media (prefers-reduced-motion:reduce){.cf-anim{animation:none!important}}`}</style>
                   <div className="cf-anim absolute inset-0 bg-[#070C16]/60 backdrop-blur-sm" style={{ animation: "cf-fade .15s ease-out" }} onClick={onCancel} />
-                  <div role="alertdialog" aria-modal="true" aria-labelledby="cf-title" aria-describedby={message ? "cf-msg" : undefined} className={`cf-anim relative w-full max-w-md rounded-2xl border p-6 shadow-2xl ${c.panel}`} style={{ animation: "cf-pop .18s ease-out" }}>
-                        <div className="flex gap-4">
+                  <div role="alertdialog" aria-modal="true" aria-labelledby="cf-title" aria-describedby={message ? "cf-msg" : undefined} className={`cf-anim relative w-full max-w-md rounded-t-[22px] border p-6 pb-[max(1.5rem,env(safe-area-inset-bottom))] shadow-2xl sm:rounded-[22px] ${c.panel}`} style={{ animation: "cf-pop .18s ease-out" }}>
+                        <div className="flex flex-col items-center gap-4 text-center sm:flex-row sm:items-start sm:text-left">
                               <span className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-full ${t.ring}`} aria-hidden="true"><t.Icon size={20} /></span>
-                              <div className="min-w-0 flex-1">
+                              <div className="w-full min-w-0 flex-1">
                                     <h2 id="cf-title" className="text-base font-bold leading-snug">{title}</h2>
                                     {message && <p id="cf-msg" className={`mt-1.5 text-sm leading-relaxed ${c.body}`}>{message}</p>}
                                     {prompt && (
@@ -72,8 +72,8 @@ export function ConfirmView({ title, message, confirmText = "Confirm", cancelTex
                               </div>
                         </div>
                         <div className="mt-6 flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
-                              <button ref={cancelRef} type="button" onClick={onCancel} disabled={busy} className={`rounded-lg border px-4 py-2.5 text-sm font-semibold transition focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500/50 ${c.cancel}`}>{cancelText}</button>
-                              <button ref={confirmRef} type="button" onClick={submit} disabled={busy} className={`rounded-lg px-4 py-2.5 text-sm font-semibold text-white transition focus:outline-none focus-visible:ring-2 disabled:opacity-60 ${t.button}`}>{busy ? "Working…" : confirmText}</button>
+                              <button ref={cancelRef} type="button" onClick={onCancel} disabled={busy} className={`rounded-xl border px-5 py-3 text-sm font-semibold transition focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500/50 ${c.cancel}`}>{cancelText}</button>
+                              <button ref={confirmRef} type="button" onClick={submit} disabled={busy} className={`rounded-xl px-5 py-3 text-sm font-semibold text-white transition focus:outline-none focus-visible:ring-2 disabled:opacity-60 ${t.button}`}>{busy ? "Working…" : confirmText}</button>
                         </div>
                   </div>
             </div>

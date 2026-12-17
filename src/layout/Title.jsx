@@ -120,5 +120,6 @@ export default MetaTitle;
 
 
 
+// Dev server (`npm run dev`) talks to the local API; every built app (web, Android, iOS) talks to the live API.
+// Override with VITE_API_URL in a .env file if needed.
 export const base_url = 'https://sever.brightfuturesoft.com/api/v1'
-// export const base_url = 'http://localhost:5010/api/v1'
