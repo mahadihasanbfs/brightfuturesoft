@@ -42,7 +42,7 @@ const Avatar = ({ name, image, size = 'h-14 w-14' }) =>
 function EditModal({ employee, people = [], onClose, onSaved }) {
       const [f, setF] = useState({
             name: employee.name || '', email: employee.email || '', designation: employee.designation || '', possition: employee.possition || '',
-            phone: employee.phone || '', linkedin: employee.linkedin || '', dob: employee.dob || '', salary: employee.salary || '', image: employee.image || '', managerId: employee.managerId || '',
+            phone: employee.phone || '', linkedin: employee.linkedin || '', dob: employee.dob || '', salary: employee.salary || '', image: employee.image || '', managerId: employee.managerId || '', slot: employee.slot ?? '',
       });
       const [file, setFile] = useState(null);
       const set = (k) => (e) => setF((x) => ({ ...x, [k]: e.target.value }));
@@ -78,6 +78,10 @@ function EditModal({ employee, people = [], onClose, onSaved }) {
                                           <option value="">Nobody</option>
                                           {people.filter((p) => p._id !== employee._id).map((p) => <option key={p._id} value={p._id}>{p.name} · {p.designation}</option>)}
                                     </select>
+                              </Field>
+                              <Field label="Website team order">
+                                    <input type="number" min="1" max="999" className={input} value={f.slot} onChange={set('slot')} placeholder="Blank = hidden on website" />
+                                    <span className="mt-1 block text-xs text-gray-500">1 shows first on the Team section. Leave blank to hide this person.</span>
                               </Field>
                               <Field label="Monthly salary (BDT)"><input inputMode="decimal" className={input} value={f.salary} onChange={set('salary')} /></Field>
                         </div>
@@ -276,6 +280,7 @@ function EmployeeCard({ e, isSelf, onBank, onEdit, onPassword, onDelete, onAcces
                               </h3>
                               <p className="truncate text-sm text-blue-300">{e.designation}</p>
                               {e.possition && <p className="truncate text-xs text-gray-500">{e.possition}</p>}
+                              <p className="text-[11px] text-gray-500">{e.slot != null ? `Website team: #${e.slot}` : 'Hidden on website team'}</p>
                         </div>
                         {e.active ? <Badge status={e.today} /> : <span className="rounded-full bg-red-500/15 px-2.5 py-0.5 text-xs font-semibold text-red-300">deactivated</span>}
                   </div>

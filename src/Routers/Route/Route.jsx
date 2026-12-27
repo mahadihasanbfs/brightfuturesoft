@@ -47,12 +47,17 @@ import Compliance from '../../component/Trams_and_Policy/Compliance';
 import BookingPage from '../../component/Booking/BookingPage';
 import ManagePage from '../../component/Booking/ManagePage';
 import CompanyProfile from '../../pages/CompanyProfile/CompanyProfile';
+import ProductPage from '../../component/Products/ProductPage';
 
 export const route = createBrowserRouter([
       {
             path: '/',
             element: <Main></Main>,
             children: [
+                  {
+                        path: "/products/:slug",
+                        element: <ProductPage />
+                  },
                   {
                         path: "/book",
                         element: <BookingPage />
@@ -271,6 +276,14 @@ export const route = createBrowserRouter([
                         element: <AdminRoute><SignUp /></AdminRoute>
                   },
                   {
+                        path: '/sign_in',
+                        element: <SignIn />
+                  },
+                  {
+                        path: '*',
+                        element: <NotFound />
+                  },
+                  {
                         path: 'forget-password',
                         element: <ForgetPass />
                   },
@@ -284,18 +297,9 @@ export const route = createBrowserRouter([
 
             ]
       },
-      // Sign-in stands on its own: no website header, footer or chat button.
-      {
-            path: '/sign_in',
-            element: <SignIn />
-      },
       {
             path: '/dashboard',
             element: <Dashboard />,
             children: dashboardRouter
       },
-      {
-            path: '*',
-            element: <NotFound />
-      }
 ])

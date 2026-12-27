@@ -1,0 +1,16 @@
+# Bright Future Soft
+
+> Bright Future Soft is a software company in Bangladesh building ERP products and custom software: web, mobile, ERP, CRM and AI solutions for businesses in Bangladesh and abroad. Website: https://www.brightfuturesoft.com
+
+## ERP products (all can be booked as a free live demo at https://www.brightfuturesoft.com/book?type=demo)
+
+- [Edu Manager](https://www.brightfuturesoft.com/products/edu-manager): ERP for schools, colleges, universities and institutes. Admission, students, attendance, exams and results, fees, HR, library, transport, parent app.
+- [Medi Manager](https://www.brightfuturesoft.com/products/medi-manager): Pharmacy ERP for medicine shops, chains and wholesalers. POS billing, batch and expiry tracking, purchase, supplier dues, stock, accounts.
+- [Orybiz ERP](https://www.brightfuturesoft.com/products/orybiz-erp): ERP ecosystem for every business. Sales, purchase, inventory, accounting, HR and payroll, CRM, manufacturing, multi-branch.
+- [ReoPOS](https://www.brightfuturesoft.com/products/reopos): Restaurant ERP and POS. Table and QR orders, kitchen display, recipe-level stock, delivery, multi-outlet, accounts.
+- [Bright LMS](https://www.brightfuturesoft.com/products/bright-lms): Learning management system. Courses, live classes, quizzes, certificates, payments, analytics.
+
+## Contact
+
+- Book a free consultation: https://www.brightfuturesoft.com/book?type=consultation
+- Contact page: https://www.brightfuturesoft.com/contacts

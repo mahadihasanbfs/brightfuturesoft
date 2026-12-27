@@ -1,6 +1,6 @@
 import { useContext, useState } from 'react';
-import { Link, useLocation, useNavigate } from 'react-router-dom';
-import { Eye, EyeOff, Fingerprint, Loader2, Lock, Mail, MapPin, CalendarCheck, Check, ArrowRight } from 'lucide-react';
+import { Link, Navigate, useLocation, useNavigate } from 'react-router-dom';
+import { Eye, EyeOff, Fingerprint, Loader2, Lock, Mail, MapPin, CalendarCheck, Check, ArrowRight, ShieldCheck } from 'lucide-react';
 import logo from '../../../Assctes/logo.png';
 import { base_url } from '../../../layout/Title';
 import { AuthContext } from '../../../context/UseContext/AuthProvider';
@@ -9,7 +9,7 @@ import './SignIn.css';
 
 const SignIn = () => {
       const location = useLocation();
-      const { setUser } = useContext(AuthContext);
+      const { user, user_loading, setUser } = useContext(AuthContext);
       const navigate = useNavigate();
       const from = location.state?.from?.pathname || '/dashboard/home';
       const [busy, setBusy] = useState(''); // '', 'password' or 'passkey'
@@ -56,6 +56,9 @@ const SignIn = () => {
             }
       };
 
+      // Already signed in: skip this page.
+      if (!user_loading && user) return <Navigate to={from} replace />;
+
       return (
             <main className="si">
                   <div className="si-shell">
@@ -64,6 +67,10 @@ const SignIn = () => {
                               <div className="si-pitch">
                                     <h2>Your workday, <em>in one place.</em></h2>
                                     <p>Attendance, tasks, client visits and company mail for our team.</p>
+                                    <ul className="si-points">
+                                          <li><ShieldCheck size={16} /> Passkey and password sign-in</li>
+                                          <li><ShieldCheck size={16} /> Private, staff-only workspace</li>
+                                    </ul>
                               </div>
                               {/* Decorative preview of the dashboard. */}
                               <div className="si-preview" aria-hidden="true">
@@ -86,6 +93,7 @@ const SignIn = () => {
                         <div className="si-main">
                               <header className="si-head">
                                     <img src={logo} alt="Bright Future Soft" className="si-logo si-logo-small" />
+                                    <span className="si-eyebrow"><span /> Staff portal</span>
                                     <h1>Welcome back</h1>
                                     <p>Sign in with your work account</p>
                               </header>

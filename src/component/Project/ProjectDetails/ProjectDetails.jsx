@@ -3,16 +3,63 @@ import { useParams, Link } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import { HiArrowSmallRight, HiArrowLeft } from "react-icons/hi2";
 import { base_url } from "../../../layout/Title";
+import Card from "../Cards/Card";
+
+// Shown when a project link is wrong or the project was removed.
+const ProjectNotFound = ({ slug }) => {
+      const { data: all = [] } = useQuery({
+            queryKey: ["project_data"],
+            queryFn: async () => {
+                  const res = await fetch(`${base_url}/project/get-project`, {
+                        headers: { "content-type": "application/json", author: "bright_future_soft" },
+                  });
+                  return (await res.json()).data;
+            },
+      });
+      const suggestions = (Array.isArray(all) ? all : []).filter((p) => p?.url && p?.project_name).slice(0, 3);
+
+      return (
+            <section className="nf work-bg -mx-4 px-4 py-16 sm:px-6 md:mx-0 lg:py-24" aria-labelledby="pnf-title">
+                  <span className="nf-code" aria-hidden="true">404</span>
+                  <div className="relative mx-auto max-w-7xl">
+                        <span className="site-eyebrow">Project not found</span>
+                        <h1 id="pnf-title" className="nf-title">
+                              We could not find <span>that project</span>
+                        </h1>
+                        <p className="nf-text">
+                              {slug ? <>There is no project called <code>{slug}</code>. </> : null}
+                              The link may be mistyped, or the project may have moved. Pick one below or browse all our work.
+                        </p>
+                        <div className="nf-actions">
+                              <Link to="/all_project" className="hero-primary-btn">Browse all projects</Link>
+                              <Link to="/" className="hero-secondary-btn">Back to homepage</Link>
+                        </div>
+                        {suggestions.length > 0 && (
+                              <>
+                                    <div className="nf-sub">
+                                          <span className="site-eyebrow">Maybe you were looking for</span>
+                                    </div>
+                                    <ul className="nf-grid">
+                                          {suggestions.map((p) => (
+                                                <li key={p.url}><Card data={p} /></li>
+                                          ))}
+                                    </ul>
+                              </>
+                        )}
+                  </div>
+            </section>
+      );
+};
 
 const ProjectDetails = () => {
       const { id } = useParams();
 
-      const { data: project = {}, isLoading } = useQuery({
+      const { data: project = {}, isLoading, isError } = useQuery({
             queryKey: ["project_data", id],
             enabled: !!id,
             staleTime: 1000 * 60 * 5,
             cacheTime: 1000 * 60 * 10,
-            retry: 2,
+            retry: (count, err) => err?.status !== 404 && count < 2,
             queryFn: async ({ signal }) => {
                   const res = await fetch(
                         `${base_url}/project/get-project-by-id?project_id=${id}`,
@@ -25,7 +72,7 @@ const ProjectDetails = () => {
                               signal,
                         },
                   );
-                  if (!res.ok) throw new Error("Failed to fetch project");
+                  if (!res.ok) throw Object.assign(new Error("Failed to fetch project"), { status: res.status });
                   const data = await res.json();
                   return data.data;
             },
@@ -141,6 +188,8 @@ const ProjectDetails = () => {
                                     <div className="h-5 w-1/2 bg-slate-100 rounded" />
                                     <div className="h-96 w-full bg-slate-100 rounded-lg" />
                               </div>
+                        ) : isError || !project?.project_name ? (
+                              <ProjectNotFound slug={id} />
                         ) : (
                               <>
                                     {/* Header & Meta */}

@@ -88,13 +88,13 @@ const Footer = () => {
 
                               {/* Col 3: Products & Work */}
                               <div className="footer-links-col">
-                                    <h4 className="footer-col-heading">Products &amp; Work</h4>
+                                    <h4 className="footer-col-heading">ERP Solutions</h4>
                                     <ul className="footer-links-list">
-                                          <li><Link to="/project/bright_erp">Bright ERP Suite</Link></li>
-                                          <li><Link to="/project/bright_restaurant_pos">Smart Restaurant POS</Link></li>
-                                          <li><Link to="/project/bright_lms__transforming_learning_experiences">Bright LMS Platform</Link></li>
-                                          <li><Link to="/all_project">Featured Case Studies</Link></li>
-                                          <li><Link to="/technology">Technology Stack</Link></li>
+                                          <li><Link to="/products/edu-manager">Edu Manager</Link></li>
+                                          <li><Link to="/products/orybiz-erp">Orybiz ERP</Link></li>
+                                          <li><Link to="/products/medi-manager">Medi Manager</Link></li>
+                                          <li><Link to="/products/reopos">ReoPOS</Link></li>
+                                          <li><Link to="/products/bright-lms">Bright LMS</Link></li>
                                     </ul>
                               </div>
 

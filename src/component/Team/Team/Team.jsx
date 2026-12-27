@@ -89,8 +89,8 @@ const Team = () => {
                               onSwiper={() => { }}>
 
                               {
-                                    teamMembers.map(tData =>
-                                          <SwiperSlide key={tData.id} className="cursor-grab">
+                                    teamMembers.map((tData, i) =>
+                                          <SwiperSlide key={tData._id || i} className="cursor-grab">
                                                 <div className="team-slide-wrap">
                                                       <article className="team-card">
                                                             <img className="team-photo" src={tData?.image} alt={tData?.name || 'Team member'} loading="lazy" />

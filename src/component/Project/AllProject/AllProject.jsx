@@ -94,21 +94,19 @@ const AllProject = () => {
                         <div className="mx-auto max-w-7xl">
                               <div className="projects-hero-wrap">
                                     <span className="site-eyebrow">Our Work &amp; Case Studies</span>
-                                    <h1 id="projects-page-title" className="projects-hero-title">
-                                          Engineering systems that power <br className="hidden sm:inline" />
-                                          <span>ambitious businesses worldwide.</span>
-                                    </h1>
-                                    <p className="projects-hero-desc">
-                                          Explore our portfolio of custom enterprise ERPs, cloud SaaS applications, cross-platform mobile apps, and custom digital systems built with performance, security, and scalability at their core.
-                                    </p>
-
-                                    <div className="projects-hero-trust">
-                                          <span>✓</span> 50+ Production Deployments
-                                          <span>•</span>
-                                          <span>✓</span> 100% Code &amp; IP Ownership
-                                          <span>•</span>
-                                          <span>✓</span> Zero Proprietary Lock-In
+                                    <div className="projects-hero-row">
+                                          <h1 id="projects-page-title" className="projects-hero-title">
+                                                Engineering systems that power <span>ambitious businesses worldwide.</span>
+                                          </h1>
+                                          <p className="projects-hero-desc">
+                                                Custom enterprise ERPs, cloud SaaS applications, mobile apps and digital systems, built with performance, security and scalability at their core.
+                                          </p>
                                     </div>
+                                    <dl className="projects-stats">
+                                          <div><dt>50+</dt><dd>Production deployments</dd></div>
+                                          <div><dt>100%</dt><dd>Code &amp; IP ownership</dd></div>
+                                          <div><dt>Zero</dt><dd>Proprietary lock-in</dd></div>
+                                    </dl>
                               </div>
                         </div>
                   </section>

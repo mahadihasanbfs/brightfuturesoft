@@ -7,6 +7,8 @@
 // For each URL this builds the right title / description / image from the live data (blog, project, job) or from the
 // table of static pages below, and caches the result at Vercel's edge so repeat shares are instant.
 
+import { productBySlug, products } from '../src/component/Products/productsData.js';
+
 const API = 'https://sever.brightfuturesoft.com/api/v1';
 const SITE_NAME = 'Bright Future Soft';
 const FETCH_TIMEOUT_MS = 2500; // crawlers give up quickly; fall back to defaults rather than hang
@@ -33,6 +35,11 @@ const PAGES = {
       '/careers': ['Careers | Bright Future Soft', 'Open positions at Bright Future Soft. Build your career with a growing Bangladesh software company.'],
       '/contacts': ['Contact Us | Bright Future Soft', 'Talk to Bright Future Soft about your next software project. Call, email or send us a message.'],
       '/book': ['Book an Appointment | Free Consultation, Demo & Workshops | Bright Future Soft', 'Book a free consultation, live application demo, project discovery workshop, technical review or support session with the Bright Future Soft team. Pick a time online in under a minute.'],
+      '/products/edu-manager': ['Edu Manager: School, College & University ERP Software | Bright Future Soft', 'Edu Manager is a complete education ERP for schools, colleges, universities and institutes: admission, students, attendance, exams, fees, HR and parent app.'],
+      '/products/orybiz-erp': ['Orybiz ERP: Complete ERP Software for Every Business | Bright Future Soft', 'Orybiz ERP is an ERP ecosystem for every business: inventory, sales, purchase, accounting, HR, CRM and manufacturing on one platform.'],
+      '/products/medi-manager': ['Medi Manager: Pharmacy ERP & Medicine Shop Software | Bright Future Soft', 'Medi Manager is a pharmacy ERP: POS billing, batch and expiry tracking, purchase, supplier dues, stock, accounts and reports.'],
+      '/products/reopos': ['ReoPOS: Restaurant ERP & POS Software | Bright Future Soft', 'ReoPOS is a restaurant ERP: POS, table and QR orders, kitchen display, recipe stock, delivery, multi-outlet and accounts.'],
+      '/products/bright-lms': ['Bright LMS: Learning Management System for Academies & Training | Bright Future Soft', 'Bright LMS is a learning management system: course builder, live classes, quizzes, certificates, payments and analytics.'],
       '/blog': ['Blog | Bright Future Soft', 'Articles on software development, design, cloud and business technology from the Bright Future Soft team.'],
       '/trams-and-conditions': ['Terms and Conditions | Bright Future Soft', 'The terms and conditions for using Bright Future Soft services.'],
       '/terms': ['Terms of Service | Bright Future Soft', 'The terms of service for Bright Future Soft.'],
@@ -246,6 +253,73 @@ const render = ({ title, description, image, type = 'website', published, notFou
 </html>`;
 };
 
+
+/* ---------- full product pages for crawlers that do not run JavaScript (AI search, Bing, etc.) ---------- */
+
+const productHtml = (product, url, origin) => {
+      const e = escapeHtml;
+      const site = origin;
+      const graph = {
+            '@context': 'https://schema.org',
+            '@graph': [
+                  { '@type': 'Organization', '@id': `${site}/#org`, name: SITE_NAME, url: site, logo: `${site}/logo.png` },
+                  {
+                        '@type': 'SoftwareApplication', name: product.name, applicationCategory: 'BusinessApplication', operatingSystem: 'Web, Android, iOS',
+                        description: product.metaDescription, url, keywords: product.keywords.join(', '),
+                        publisher: { '@id': `${site}/#org` }, areaServed: 'BD',
+                        featureList: product.modules.map((m) => m.title),
+                  },
+                  { '@type': 'FAQPage', mainEntity: product.faqs.map(([q, a]) => ({ '@type': 'Question', name: q, acceptedAnswer: { '@type': 'Answer', text: a } })) },
+                  { '@type': 'BreadcrumbList', itemListElement: [{ '@type': 'ListItem', position: 1, name: 'Home', item: site }, { '@type': 'ListItem', position: 2, name: 'ERP solutions', item: `${site}/products/${product.slug}` }, { '@type': 'ListItem', position: 3, name: product.name, item: url }] },
+            ],
+      };
+      return `<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>${e(product.seoTitle)}</title>
+<meta name="description" content="${e(product.metaDescription)}">
+<meta name="keywords" content="${e(product.keywords.join(', '))}">
+<meta name="robots" content="index, follow, max-snippet:-1, max-image-preview:large">
+<link rel="canonical" href="${e(url)}">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="${SITE_NAME}">
+<meta property="og:title" content="${e(product.seoTitle)}">
+<meta property="og:description" content="${e(product.metaDescription)}">
+<meta property="og:url" content="${e(url)}">
+<meta property="og:image" content="${site}${DEFAULT_IMAGE_PATH}">
+<meta name="twitter:card" content="summary_large_image">
+<script type="application/ld+json">${JSON.stringify(graph).replace(/</g, '\\u003c')}</script>
+</head>
+<body>
+<header><a href="${site}/">${SITE_NAME}</a> · <a href="${site}/book?type=demo">Book a free demo</a></header>
+<main>
+<h1>${e(product.name)}: ${e(product.tagline)}</h1>
+<p>${e(product.summary)}</p>
+<p><a href="${site}/book?type=demo">Book a free demo</a> · <a href="${site}/book?type=consultation">Free consultation</a></p>
+<h2>What is ${e(product.name)}?</h2>
+${product.overview.map((t) => `<p>${e(t)}</p>`).join('\n')}
+<h2>Who ${e(product.name)} is for</h2>
+<ul>${product.audience.map(([t, d]) => `<li><strong>${e(t)}</strong>: ${e(d)}</li>`).join('')}</ul>
+<h2>${e(product.name)} modules and features</h2>
+${product.modules.map((m) => `<h3>${e(m.title)}</h3><p>${e(m.text)}</p><ul>${m.points.map((x) => `<li>${e(x)}</li>`).join('')}</ul>`).join('\n')}
+<h2>Role-based dashboards</h2>
+<ul>${product.roles.map(([t, d]) => `<li><strong>${e(t)}</strong>: ${e(d)}</li>`).join('')}</ul>
+<h2>Why teams choose ${e(product.name)}</h2>
+<ul>${product.benefits.map(([t, d]) => `<li><strong>${e(t)}</strong>: ${e(d)}</li>`).join('')}</ul>
+<h2>Integrations</h2>
+<ul>${product.connects.map((c) => `<li>${e(c)}</li>`).join('')}</ul>
+<h2>How it works</h2>
+<ol>${product.steps.map(([t, d]) => `<li><strong>${e(t)}</strong>: ${e(d)}</li>`).join('')}</ol>
+<h2>Frequently asked questions about ${e(product.name)}</h2>
+${product.faqs.map(([q, a]) => `<h3>${e(q)}</h3><p>${e(a)}</p>`).join('\n')}
+<h2>More ERP solutions from ${SITE_NAME}</h2>
+<ul>${products.filter((p) => p.slug !== product.slug).map((p) => `<li><a href="${site}/products/${p.slug}">${e(p.name)}</a>: ${e(p.category)}</li>`).join('')}</ul>
+</main>
+</body>
+</html>`;
+};
+
 export default async function handler(req, res) {
       const raw = String(req.query?.path || '/');
       // Only ever our own paths; drop anything that is not a clean path.
@@ -254,6 +328,14 @@ export default async function handler(req, res) {
       // Behind Vercel or a tunnel the proxy says which scheme the crawler used; plain localhost is http.
       const proto = String(req.headers['x-forwarded-proto'] || (/^(localhost|127\.)/.test(host) ? 'http' : 'https')).split(',')[0];
       const origin = `${proto}://${host}`;
+
+      const productMatch = path.match(/^\/products\/([a-z0-9-]+)\/?$/);
+      const found = productMatch && productBySlug(productMatch[1]);
+      if (found) {
+            res.setHeader('Content-Type', 'text/html; charset=utf-8');
+            res.setHeader('Cache-Control', 'public, s-maxage=3600, stale-while-revalidate=86400');
+            return res.status(200).send(productHtml(found, `${origin}/products/${productMatch[1]}`, origin));
+      }
 
       const query = { type: req.query?.type };
       const meta = await resolve(path, query);
