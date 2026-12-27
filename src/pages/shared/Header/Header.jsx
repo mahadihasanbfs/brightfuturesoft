@@ -148,46 +148,41 @@ const Header = () => {
 
                                                 {/* Aesthetic Profile Dropdown */}
                                                 {profileOpen && (
-                                                      <div className="absolute right-0 top-full mt-2.5 w-60 rounded-2xl border border-slate-200/90 bg-white/95 backdrop-blur-xl p-2 shadow-[0_16px_40px_rgba(20,34,53,0.12)] animate-in fade-in slide-in-from-top-2 duration-150 z-50">
-                                                            {/* User Info Header */}
-                                                            <div className="flex items-center gap-2.5 px-2.5 py-2 border-b border-slate-100">
-                                                                  <img
-                                                                        src={user?.image || "/favicon.ico"}
-                                                                        alt={user?.name || "User"}
-                                                                        className="h-8 w-8 rounded-full border border-slate-200 object-cover flex-shrink-0"
-                                                                  />
+                                                      <div className="absolute right-0 top-full mt-2.5 w-[248px] overflow-hidden rounded-lg border border-[#d9e2ec] bg-white shadow-[0_24px_56px_-16px_rgba(20,34,53,0.35)] animate-in fade-in slide-in-from-top-2 duration-150 z-50">
+                                                            <div className="flex items-center gap-2.5 px-3.5 py-3 bg-[#f6f9fc] border-b border-[#e6edf5]">
+                                                                  <div className="relative flex-shrink-0">
+                                                                        <img
+                                                                              src={user?.image || "/favicon.ico"}
+                                                                              alt={user?.name || "User"}
+                                                                              className="h-9 w-9 rounded-full border-2 border-white object-cover shadow-sm"
+                                                                        />
+                                                                        <span className="absolute -bottom-0.5 -right-0.5 h-2.5 w-2.5 rounded-full bg-emerald-500 ring-2 ring-white" />
+                                                                  </div>
                                                                   <div className="min-w-0 flex-1">
-                                                                        <p className="text-xs font-bold text-[#142235] truncate leading-tight">
-                                                                              {user?.name || "Member Account"}
-                                                                        </p>
-                                                                        <p className="text-[10.5px] text-slate-400 truncate mt-0.5">
-                                                                              {user?.email || "Signed in"}
-                                                                        </p>
+                                                                        <p className="text-[13.5px] font-semibold text-[#142235] truncate leading-tight">{user?.name || "Member Account"}</p>
+                                                                        <p className="text-[11.5px] text-[#66758a] truncate mt-0.5">{user?.email || "Signed in"}</p>
                                                                   </div>
                                                             </div>
-
-                                                            {/* Menu Actions */}
-                                                            <div className="py-1 space-y-0.5">
+                                                            <div className="p-1">
                                                                   <Link
                                                                         to="/dashboard/home"
                                                                         onClick={() => setProfileOpen(false)}
-                                                                        className="flex items-center gap-2.5 rounded-xl px-2.5 py-2 text-xs font-semibold text-slate-700 hover:bg-[#0A65B4]/10 hover:text-[#0A65B4] transition-colors"
+                                                                        className="group flex items-center gap-2.5 rounded-[3px] px-2.5 py-2 text-[13.5px] font-medium text-[#27364b] hover:bg-[#0A65B4]/8 hover:text-[#0A65B4] transition-colors"
                                                                   >
-                                                                        <HiOutlineSquares2X2 className="text-base text-[#0A65B4]" />
-                                                                        <span>Dashboard</span>
+                                                                        <span className="grid h-7 w-7 place-items-center rounded-[3px] bg-[#eaf3ff] text-[#0A65B4]"><HiOutlineSquares2X2 className="text-[16px]" /></span>
+                                                                        <span className="flex-1">Dashboard</span>
+                                                                        <HiOutlineChevronRight className="text-sm text-slate-300 group-hover:text-[#0A65B4]" />
                                                                   </Link>
                                                             </div>
-
-                                                            {/* Sign Out */}
-                                                            <div className="pt-1 border-t border-slate-100">
+                                                            <div className="p-1 border-t border-[#e6edf5]">
                                                                   <button
                                                                         onClick={() => {
                                                                               logOut();
                                                                               setProfileOpen(false);
                                                                         }}
-                                                                        className="w-full flex items-center gap-2.5 rounded-xl px-2.5 py-2 text-left text-xs font-semibold text-rose-600 hover:bg-rose-50 transition-colors"
+                                                                        className="group flex w-full items-center gap-3 rounded-md px-3 py-2.5 text-left text-[14px] font-medium text-rose-600 hover:bg-rose-50 transition-colors"
                                                                   >
-                                                                        <HiOutlineArrowRightOnRectangle className="text-base" />
+                                                                        <span className="grid h-7 w-7 place-items-center rounded-[3px] bg-rose-50 text-rose-600"><HiOutlineArrowRightOnRectangle className="text-[16px]" /></span>
                                                                         <span>Log out</span>
                                                                   </button>
                                                             </div>
@@ -218,37 +213,42 @@ const Header = () => {
 
                                                 {/* Mobile Profile Dropdown */}
                                                 {profileOpen_sm && (
-                                                      <div className="absolute right-0 top-full mt-2 w-56 rounded-2xl border border-slate-200/90 bg-white/95 backdrop-blur-xl p-2 shadow-[0_16px_40px_rgba(20,34,53,0.12)] animate-in fade-in slide-in-from-top-2 duration-150 z-50">
-                                                            <div className="px-2.5 py-1.5 border-b border-slate-100 flex items-center gap-2">
-                                                                  <img
-                                                                        src={user?.image || "/favicon.ico"}
-                                                                        alt=""
-                                                                        className="h-7 w-7 rounded-full object-cover border border-slate-200"
-                                                                  />
+                                                      <div className="absolute -right-[47px] sm:-right-[51px] top-full mt-3 w-[min(236px,calc(100vw-24px))] overflow-visible rounded-[4px] border border-[#d9e2ec] bg-white shadow-[0_24px_56px_-16px_rgba(20,34,53,0.35)] animate-in fade-in slide-in-from-top-2 duration-150 z-50">
+                                                            <span aria-hidden="true" className="absolute -top-1.5 right-[58px] sm:right-[62px] h-3 w-3 rotate-45 border-l border-t border-[#d9e2ec] bg-[#f6f9fc]" />
+                                                            <div className="flex items-center gap-2.5 px-3.5 py-3 rounded-t-[3px] bg-[#f6f9fc] border-b border-[#e6edf5]">
+                                                                  <div className="relative flex-shrink-0">
+                                                                        <img
+                                                                              src={user?.image || "/favicon.ico"}
+                                                                              alt={user?.name || "User"}
+                                                                              className="h-9 w-9 rounded-full border-2 border-white object-cover shadow-sm"
+                                                                        />
+                                                                        <span className="absolute -bottom-0.5 -right-0.5 h-2.5 w-2.5 rounded-full bg-emerald-500 ring-2 ring-white" />
+                                                                  </div>
                                                                   <div className="min-w-0 flex-1">
-                                                                        <p className="text-xs font-bold text-[#142235] truncate">{user?.name || "User"}</p>
-                                                                        <p className="text-[10px] text-slate-400 truncate">{user?.email}</p>
+                                                                        <p className="text-[13.5px] font-semibold text-[#142235] truncate leading-tight">{user?.name || "Member Account"}</p>
+                                                                        <p className="text-[11.5px] text-[#66758a] truncate mt-0.5">{user?.email || "Signed in"}</p>
                                                                   </div>
                                                             </div>
-                                                            <div className="py-1 space-y-0.5">
+                                                            <div className="p-1">
                                                                   <Link
                                                                         to="/dashboard/home"
                                                                         onClick={() => setProfileOpen_sm(false)}
-                                                                        className="flex items-center gap-2 rounded-xl px-2.5 py-2 text-xs font-semibold text-slate-700 hover:bg-[#0A65B4]/10 hover:text-[#0A65B4] transition-colors"
+                                                                        className="group flex items-center gap-2.5 rounded-[3px] px-2.5 py-2 text-[13.5px] font-medium text-[#27364b] hover:bg-[#0A65B4]/8 hover:text-[#0A65B4] transition-colors"
                                                                   >
-                                                                        <HiOutlineSquares2X2 className="text-base text-[#0A65B4]" />
-                                                                        <span>Dashboard</span>
+                                                                        <span className="grid h-7 w-7 place-items-center rounded-[3px] bg-[#eaf3ff] text-[#0A65B4]"><HiOutlineSquares2X2 className="text-[16px]" /></span>
+                                                                        <span className="flex-1">Dashboard</span>
+                                                                        <HiOutlineChevronRight className="text-sm text-slate-300 group-hover:text-[#0A65B4]" />
                                                                   </Link>
                                                             </div>
-                                                            <div className="pt-1 border-t border-slate-100">
+                                                            <div className="p-1 border-t border-[#e6edf5]">
                                                                   <button
                                                                         onClick={() => {
                                                                               logOut();
                                                                               setProfileOpen_sm(false);
                                                                         }}
-                                                                        className="w-full flex items-center gap-2 rounded-xl px-2.5 py-2 text-left text-xs font-semibold text-rose-600 hover:bg-rose-50 transition-colors"
+                                                                        className="group flex w-full items-center gap-3 rounded-md px-3 py-2.5 text-left text-[14px] font-medium text-rose-600 hover:bg-rose-50 transition-colors"
                                                                   >
-                                                                        <HiOutlineArrowRightOnRectangle className="text-base" />
+                                                                        <span className="grid h-7 w-7 place-items-center rounded-[3px] bg-rose-50 text-rose-600"><HiOutlineArrowRightOnRectangle className="text-[16px]" /></span>
                                                                         <span>Log out</span>
                                                                   </button>
                                                             </div>
@@ -262,7 +262,7 @@ const Header = () => {
                                           onClick={() => setIsMenuOpen(!isMenuOpen)}
                                           aria-label={isMenuOpen ? "Close navigation menu" : "Open navigation menu"}
                                           aria-expanded={isMenuOpen}
-                                          className="flex h-9 w-9 sm:h-10 sm:w-10 items-center justify-center rounded-xl border border-slate-200/80 bg-white/90 text-slate-800 transition-all hover:bg-slate-50 hover:border-slate-300 active:scale-95 shadow-2xs focus:outline-none focus:ring-2 focus:ring-[#0A65B4]/20"
+                                          className="flex h-10 w-10 items-center justify-center rounded-[3px] border border-[#cfd9e4] bg-white text-[#142235] transition-colors hover:bg-[#f3f7fb] hover:border-[#0A65B4] active:bg-[#eaf3ff] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#0A65B4]/40"
                                     >
                                           {isMenuOpen ? (
                                                 <HiOutlineXMark className="text-xl text-[#142235] transition-transform duration-200" />
@@ -274,130 +274,93 @@ const Header = () => {
                         </div>
 
                         {/* Mobile Backdrop Overlay */}
-                        <div 
+                        <div
                               onClick={() => setIsMenuOpen(false)}
-                              className={`fixed inset-0 top-[68px] sm:top-[72px] z-40 bg-slate-900/20 backdrop-blur-[2px] transition-opacity duration-300 xl:hidden ${
-                                    isMenuOpen ? "opacity-100" : "opacity-0 pointer-events-none"
-                              }`}
+                              className="hidden"
                         />
 
-                        {/* Aesthetic & Expensive Mobile Drawer Menu */}
+                        {/* Mobile menu: solid white, clean list */}
                         <div
                               aria-hidden={!isMenuOpen}
                               inert={!isMenuOpen}
-                              className={`fixed left-0 top-[68px] sm:top-[72px] z-50 w-full rounded-b-3xl border-b border-slate-200/90 bg-white/95 px-5 pt-4 pb-6 shadow-2xl shadow-slate-950/10 backdrop-blur-2xl transition-all duration-300 xl:hidden ${
+                              className={`fixed inset-x-0 top-[68px] sm:top-[72px] h-[calc(100dvh-68px)] sm:h-[calc(100dvh-72px)] z-50 border-t border-[#e6edf5] bg-white transition-all duration-200 xl:hidden ${
                                     isMenuOpen
-                                          ? "max-h-[85vh] overflow-y-auto opacity-100 translate-y-0"
-                                          : "pointer-events-none max-h-0 overflow-hidden opacity-0 -translate-y-2"
+                                          ? "overflow-y-auto opacity-100 translate-y-0"
+                                          : "pointer-events-none overflow-hidden opacity-0 -translate-y-2"
                               }`}
                         >
-                              <div className="mx-auto max-w-md">
-                                    {/* Category header */}
-                                    <div className="flex items-center justify-between px-2 mb-2">
-                                          <span className="text-[10.5px] font-bold text-slate-400 uppercase tracking-widest">
-                                                Navigation
-                                          </span>
-                                          <span className="text-[10.5px] text-[#0A65B4] font-semibold">
-                                                Bright Future Soft
-                                          </span>
-                                    </div>
-
-                                    {/* Navigation Items List */}
-                                    <ul className="flex flex-col gap-1">
+                              <div className="mx-auto flex min-h-full max-w-md flex-col px-5 pb-[max(20px,env(safe-area-inset-bottom))] pt-3">
+                                    <ul className="flex flex-col">
                                           {navigationItems.map(({ label, to }) => (
-                                                <li key={to}>
+                                                <li key={to} className="border-b border-[#edf1f6]">
                                                       <NavLink
                                                             to={to}
                                                             onClick={() => setIsMenuOpen(false)}
                                                             className={({ isActive }) =>
-                                                                  `group flex items-center justify-between px-3.5 py-2.5 rounded-xl text-sm font-semibold transition-all ${
-                                                                        isActive
-                                                                              ? "bg-[#0A65B4]/10 text-[#0A65B4]"
-                                                                              : "text-slate-700 hover:bg-slate-50 hover:text-[#0A65B4]"
+                                                                  `flex items-center justify-between py-4 text-[17px] font-medium transition-colors ${
+                                                                        isActive ? "text-[#0A65B4] font-semibold" : "text-[#27364b] hover:text-[#0A65B4]"
                                                                   }`
                                                             }
                                                       >
-                                                            <span className="flex items-center gap-2.5">
-                                                                  <span className="w-1.5 h-1.5 rounded-full bg-slate-300 group-hover:bg-[#0A65B4] transition-colors" />
-                                                                  {label}
-                                                            </span>
-                                                            <HiOutlineChevronRight className="text-xs text-slate-400 group-hover:text-[#0A65B4] group-hover:translate-x-0.5 transition-all" />
+                                                            {label}
+                                                            <HiOutlineChevronRight className="text-sm text-slate-300" />
                                                       </NavLink>
                                                 </li>
                                           ))}
                                     </ul>
 
-                                    {/* Divider */}
-                                    <div className="my-3.5 border-t border-slate-100" />
-
-                                    {/* Bottom Action Area */}
                                     {!user ? (
-                                          <div className="space-y-2.5">
-                                                <Link to="/book"
+                                          <div className="mt-auto grid gap-2 pt-8">
+                                                <Link
+                                                      to="/book"
                                                       onClick={() => setIsMenuOpen(false)}
-                                                      className="w-full flex items-center justify-center gap-2 rounded-xl bg-[#0A65B4] hover:bg-[#084F8D] active:scale-[0.99] py-3 px-4 text-sm font-bold text-white shadow-sm transition-all"
+                                                      className="flex h-12 items-center justify-center gap-2 rounded-[2px] bg-[#0A65B4] text-[15px] font-semibold text-white active:bg-[#084F8D]"
                                                 >
-                                                      <span>Book a call</span>
+                                                      Book a call
                                                       <HiOutlineArrowUpRight className="text-base" />
                                                 </Link>
-
-                                                <div className="grid grid-cols-2 gap-2 text-center pt-1">
-                                                      <a
-                                                            href="tel:+8801805040802"
-                                                            className="flex items-center justify-center gap-1.5 py-2 px-3 rounded-xl bg-slate-50 hover:bg-slate-100 text-[11.5px] font-semibold text-slate-600 transition-colors border border-slate-100"
-                                                      >
-                                                            <HiOutlinePhone className="text-xs text-[#0A65B4]" />
-                                                            <span>Call Us</span>
+                                                <div className="grid grid-cols-2 gap-2">
+                                                      <a href="tel:+8801805040802" className="flex h-11 items-center justify-center gap-2 rounded-[2px] border border-[#d9e2ec] text-[14px] font-medium text-[#27364b]">
+                                                            <HiOutlinePhone className="text-base text-[#0A65B4]" /> Call us
                                                       </a>
-                                                      <a
-                                                            href="mailto:contact@brightfuturesoft.com"
-                                                            className="flex items-center justify-center gap-1.5 py-2 px-3 rounded-xl bg-slate-50 hover:bg-slate-100 text-[11.5px] font-semibold text-slate-600 transition-colors border border-slate-100"
-                                                      >
-                                                            <HiOutlineEnvelope className="text-xs text-[#0A65B4]" />
-                                                            <span>Email Us</span>
+                                                      <a href="mailto:contact@brightfuturesoft.com" className="flex h-11 items-center justify-center gap-2 rounded-[2px] border border-[#d9e2ec] text-[14px] font-medium text-[#27364b]">
+                                                            <HiOutlineEnvelope className="text-base text-[#0A65B4]" /> Email us
                                                       </a>
                                                 </div>
                                           </div>
                                     ) : (
-                                          <div className="p-3 bg-slate-50/80 rounded-2xl border border-slate-200/80 space-y-2.5">
-                                                <div className="flex items-center gap-3">
+                                          <div className="mt-auto border border-[#d9e2ec] bg-[#f6f9fc]">
+                                                <div className="flex items-center gap-3 px-3.5 py-3">
                                                       <img
                                                             src={user?.image || "/favicon.ico"}
                                                             alt={user?.name || "User"}
-                                                            className="w-10 h-10 rounded-full border border-slate-200 object-cover"
+                                                            className="h-10 w-10 rounded-full border border-white object-cover"
                                                       />
                                                       <div className="min-w-0 flex-1">
-                                                            <p className="text-xs font-bold text-[#142235] truncate">{user?.name || "User"}</p>
-                                                            <p className="text-[11px] text-slate-400 truncate">{user?.email || "Signed in"}</p>
+                                                            <p className="truncate text-[14px] font-semibold text-[#142235]">{user?.name || "User"}</p>
+                                                            <p className="truncate text-[12px] text-[#66758a]">{user?.email || "Signed in"}</p>
                                                       </div>
                                                 </div>
-                                                <div className="grid grid-cols-2 gap-2 pt-1 border-t border-slate-200/60">
+                                                <div className="grid grid-cols-2 border-t border-[#d9e2ec]">
                                                       <Link
                                                             to="/dashboard/home"
                                                             onClick={() => setIsMenuOpen(false)}
-                                                            className="flex items-center justify-center gap-1.5 py-2 px-3 rounded-xl bg-white border border-slate-200 text-xs font-bold text-[#0A65B4] hover:bg-blue-50 transition-colors shadow-2xs"
+                                                            className="flex h-12 items-center justify-center gap-2 border-r border-[#d9e2ec] text-[14px] font-semibold text-[#0A65B4]"
                                                       >
-                                                            <HiOutlineSquares2X2 className="text-sm" />
-                                                            <span>Dashboard</span>
+                                                            <HiOutlineSquares2X2 className="text-base" /> Dashboard
                                                       </Link>
                                                       <button
                                                             onClick={() => {
                                                                   logOut();
                                                                   setIsMenuOpen(false);
                                                             }}
-                                                            className="flex items-center justify-center gap-1.5 py-2 px-3 rounded-xl bg-white border border-slate-200 text-xs font-bold text-rose-600 hover:bg-rose-50 transition-colors shadow-2xs"
+                                                            className="flex h-12 items-center justify-center gap-2 text-[14px] font-semibold text-rose-600"
                                                       >
-                                                            <HiOutlineArrowRightOnRectangle className="text-sm" />
-                                                            <span>Log out</span>
+                                                            <HiOutlineArrowRightOnRectangle className="text-base" /> Log out
                                                       </button>
                                                 </div>
                                           </div>
                                     )}
-
-                                    {/* Minimalist sub-footer */}
-                                    <p className="text-[10px] text-slate-400 text-center pt-3 pb-0.5 font-medium tracking-tight">
-                                          Bright Future Soft • Enterprise Engineering
-                                    </p>
                               </div>
                         </div>
                   </nav>

@@ -168,3 +168,43 @@
   .si-tile-wide b { color: #0f6b45; background: #e3f5ec; }
   .si-main { padding: 24px 0; }
 }
+
+
+/* ===== Phone: one clean screen, no scrolling, no website header or footer ===== */
+@media (max-width: 960px) {
+  .public-site.bare-phone .bare-hide { display: none; }
+  .public-site.bare-phone .bare-body { padding-top: 0; }
+  .public-site .si { display: block; height: 100vh; height: 100dvh; min-height: 0; overflow: hidden; padding: 0; background: #fff; }
+  .public-site .si-shell { display: flex; height: 100%; max-width: 440px; min-height: 0; margin: 0 auto; flex-direction: column; padding: 0; background: #fff; border: 0; border-radius: 0; box-shadow: none; animation: none; }
+  .public-site .si-aside { display: none; }
+  .public-site .si-main { position: relative; display: flex; flex: 1; min-height: 0; flex-direction: column; justify-content: space-between; gap: 0; align-items: stretch; padding: calc(28px + env(safe-area-inset-top)) 24px calc(16px + env(safe-area-inset-bottom)); }
+  .public-site .si-main::before { content: ""; position: absolute; top: 0; left: 0; right: 0; height: 4px; background: linear-gradient(90deg, #0a65b4, #1fb26b); }
+  .public-site .si-main > .si-head { display: block; margin: 0; padding: 0; max-width: none; overflow: visible; text-align: left; }
+  .public-site .si-head::before, .public-site .si-head::after { display: none; }
+  .public-site .si-logo-small { display: block; height: 38px; margin: 0 0 clamp(20px, 5vh, 44px); }
+  .public-site .si-eyebrow { display: inline-flex; margin-bottom: 12px; padding: 0; background: none; border-radius: 0; font-size: 12px; letter-spacing: .12em; }
+  .public-site .si h1 { font-size: clamp(28px, 4.4vh, 34px); font-weight: 650; letter-spacing: -.03em; }
+  .public-site .si-head p { margin-top: 6px; font-size: 15px; }
+  .public-site .si-form { max-width: none; flex: none; padding: 0; background: none; border-radius: 0; box-shadow: none; }
+  .public-site .si-form form { gap: 14px; }
+  .public-site .si-field input { height: 54px; border-radius: 6px; font-size: 16px; }
+  .public-site .si-field label { top: 16px; }
+  .public-site .si-lead-icon { top: 17px; }
+  .public-site .si-eye { top: 5px; border-radius: 6px; }
+  .public-site .si-error { border-radius: 6px; }
+  .public-site .si-forgot { margin: -6px 0 2px; }
+  .public-site .si-btn { height: 52px; border-radius: 6px; font-size: 15.5px; }
+  .public-site .si-filled { background: #0a65b4; box-shadow: none; }
+  .public-site .si-filled:hover:not(:disabled) { background: #08528f; transform: none; box-shadow: none; }
+  .public-site .si-or { margin: -2px 0; }
+  .public-site .si-help { margin-top: 14px; }
+  .public-site .si-progress { top: -10px; right: 0; left: 0; border-radius: 0; }
+  .public-site .si-legal { width: auto; margin: 0; padding: 0; background: none; font-size: 12px; }
+}
+@media (max-height: 620px) and (max-width: 960px) { .public-site .si { overflow-y: auto; } .public-site .si-logo-small { height: 30px; margin-bottom: 14px; } .public-site .si-field input { height: 48px; } .public-site .si-btn { height: 46px; } .public-site .si-form form { gap: 10px; } }
+@media (max-width: 960px) {
+  .public-site .si-main { justify-content: flex-start; }
+  .public-site .si-main > .si-head { margin-bottom: clamp(24px, 5vh, 44px); }
+  .public-site .si-logo-small { margin-bottom: clamp(28px, 8vh, 72px); }
+  .public-site .si-legal { margin-top: auto; padding-top: 12px; }
+}
